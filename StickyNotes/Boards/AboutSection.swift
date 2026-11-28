@@ -7,8 +7,6 @@ import SwiftUI
 struct AboutSection: View {
     var body: some View {
         AboutSettingsSection(
-            support: AppInfo.support,
-            privacyPolicy: AppInfo.privacyPolicy,
             identifiers: AboutSettingsIdentifiers(
                 versionRow: A11y.About.versionRow,
                 supportLink: A11y.About.supportLink,
@@ -16,15 +14,6 @@ struct AboutSection: View {
             )
         )
     }
-}
-
-/// The app's external URLs.
-enum AppInfo {
-    /// Must match the Support URL in App Store Connect.
-    static let support = URL(string: "https://www.thebinarykitchen.com/contact-us/")!
-
-    /// Must match the Privacy Policy URL in App Store Connect.
-    static let privacyPolicy = URL(string: "https://www.thebinarykitchen.com/privacy-policy/")!
 }
 
 #Preview {
