@@ -5,7 +5,8 @@
   "screenshots": {
     "testBundle": "Screenshots/Listing",
     "reviewScreenshot": { "test": "Screenshots/Listing/testUnlockingPro", "products": ["com.thebinarykitchen.Stickies.IAP.Pro"] },
-    "platforms": ["ios"]
+    "platforms": ["ios", "macos"],
+    "macBackground": "#252323"
   },
 
   "video-preview": {
@@ -49,7 +50,8 @@
       "screenshots": [
         { "size": "6.9-inch iPhone", "capturedOn": "iPhone 18 Pro Max" },
         { "size": "iPhone Duo", "capturedOn": "iPhone Duo" },
-        { "size": "13-inch iPad", "capturedOn": "iPad Pro 13-inch (M5)" }
+        { "size": "13-inch iPad", "capturedOn": "iPad Pro 13-inch (M5)" },
+        { "size": "Mac, 2880×1800", "capturedOn": "this Mac, not a simulator" }
       ],
       "handChecks": [
         "The Mac build has been opened and used once by hand — adding, moving and deleting notes, the tour, the Pro sheet, Sticky Notes Pro… in the app menu — since no UI suite runs on the Mac.",

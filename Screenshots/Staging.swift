@@ -28,13 +28,32 @@ extension XCUIApplication {
     /// navigation bar; on an iPhone Duo it stands in the canvas's toolbar with no label, only
     /// UIKit's identifier.
     func showBoards() {
+        #if os(macOS)
+            // The sidebar, which is always up.
+            outlines.firstMatch.awaiting("the list of boards")
+        #else
+            showBoardsBesideOrBehind()
+        #endif
+    }
+
+    /// Whether the list of boards stands beside the canvas: on a wide iPad, and always on the
+    /// Mac, where it is the sidebar and its `+` can be in the toolbar's overflow.
+    var listStandsBeside: Bool {
+        #if os(macOS)
+            true
+        #else
+            addBoardButton.isHittable
+        #endif
+    }
+
+    private func showBoardsBesideOrBehind() {
         if !addBoardButton.isHittable {
             let back = [navigationBars.buttons["Boards"], buttons[Level.backButton]]
                 .first { $0.exists }
             if let back {
-                back.tap()
+                back.press()
             } else {
-                buttons[Level.sidebarToggle].awaiting("the button that puts the list up").tap()
+                buttons[Level.sidebarToggle].awaiting("the button that puts the list up").press()
             }
         }
         addBoardButton.awaiting("the list of boards")
@@ -43,8 +62,31 @@ extension XCUIApplication {
     /// Opens the board named `name` from the list of boards.
     func openBoard(_ name: String) {
         showBoards()
-        staticTexts[name].awaiting("the board \(name)").tap()
-        navigationBars[name].awaiting("the canvas of \(name)")
+        #if os(macOS)
+            // A sidebar row carries its name as a value, and the window takes the board's name.
+            outlines.staticTexts.matching(identifier: A11y.Boards.row)
+                .matching(NSPredicate(format: "value == %@", name)).firstMatch
+                .awaiting("the board \(name)").press()
+            windows.matching(NSPredicate(format: "title == %@", name)).firstMatch
+                .awaiting("the canvas of \(name)")
+        #else
+            staticTexts[name].awaiting("the board \(name)").press()
+            navigationBars[name].awaiting("the canvas of \(name)")
+        #endif
+    }
+
+    /// Presses the toolbar button `identifier`, or on the Mac, where a narrow window folds the
+    /// toolbar's last buttons into an overflow menu, its item `title` there.
+    func pressInTheToolbar(_ identifier: String, titled title: String) {
+        let button = buttons[identifier]
+        #if os(macOS)
+            if !button.exists {
+                toolbars.popUpButtons.firstMatch.awaiting("the toolbar's overflow").press()
+                menuItems[title].awaiting("\(title) in the toolbar's overflow").press()
+                return
+            }
+        #endif
+        button.awaiting(title).press()
     }
 
     /// The list's search field, focused and written in. It is UIKit's, found by type. On an
@@ -53,10 +95,10 @@ extension XCUIApplication {
     func search(for text: String) -> XCUIElement {
         showBoards()
         if !searchFields.firstMatch.exists {
-            toolbars.buttons[Level.searchButton].awaiting("the search button").tap()
+            toolbars.buttons[Level.searchButton].awaiting("the search button").press()
         }
         let field = searchFields.firstMatch.awaiting("the search field")
-        field.tap()
+        field.press()
         dismissTheKeyboardTip()
         field.typeText(text)
         return field
@@ -65,8 +107,13 @@ extension XCUIApplication {
     /// Holds a note until its menu is up.
     func showMenu(of text: String) {
         // Menu items drop their identifiers; matched by label.
-        note(saying: text).awaiting("the note \(text)").openMenu(
-            showing: buttons["Delete"], "the note's menu")
+        #if os(macOS)
+            // Not Delete: the menu bar's Edit menu has one too.
+            let item = menuItems["Make Bigger"]
+        #else
+            let item = buttons["Delete"]
+        #endif
+        note(saying: text).awaiting("the note \(text)").openMenu(showing: item, "the note's menu")
     }
 
     /// Closes a note's menu with a tap on the backdrop, at a corner of the canvas clear of the
@@ -83,13 +130,13 @@ extension XCUIApplication {
         let corner = corners.first { point in !clear.contains { $0.contains(point) } }
         let point = corner ?? corners[0]
         coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: point.x, dy: point.y)).tap()
+            .withOffset(CGVector(dx: point.x, dy: point.y)).press()
         buttons["Delete"].awaitingDisappearance("the menu")
     }
 
     /// Opens Make Notes, writes `text` in its sheet, and waits for the sheet to say it can add.
     func writeInMakeNotes(_ text: String) {
-        buttons[A11y.Canvas.makeNotesButton].awaiting("Make Notes").tap()
+        pressInTheToolbar(A11y.Canvas.makeNotesButton, titled: "Make Notes")
         // The field takes the keyboard as the sheet opens.
         find(A11y.MakeNotes.text).awaiting("the field notes are made from")
         dismissTheKeyboardTip()
@@ -112,7 +159,7 @@ extension XCUIApplication {
     /// Ends the writing on a note, which puts it back in its place: a tap on the blur over the
     /// board, in a corner the note in the middle never reaches.
     func stopWriting() {
-        surface.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: 8)).tap()
+        surface.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: 8)).press()
         find(A11y.Canvas.blur).awaitingDisappearance("the blur")
     }
 }

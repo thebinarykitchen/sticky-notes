@@ -101,7 +101,8 @@ screenshots, its own review pass and a deployment target that has to keep compil
 - **Guard the reference, not the branch.** An API that doesn't exist on macOS fails to compile
   even inside a `Bool` that never selects it there; the name itself has to be inside the `#if`.
   The Mac build in [`docs/build.md`](docs/build.md) is the only thing that catches it.
-- **The Mac has no UI suite.** `StickyNotesUITests` is iOS-only.
+- **The Mac's only UI run is the listing.** `StickyNotesUITests` is iOS-only. `Screenshots`
+  builds for the Mac too (`SDKROOT = auto`), for the Mac listing, which is taken on this Mac.
 
 ## Stack
 
@@ -240,8 +241,6 @@ Store Connect with its own builds and products.
 
 Deliberately out of the first version, and each its own decision when it comes:
 
-- **A Mac listing.** `Screenshots` is iOS-only, like the UI tests, and the Mac can't be driven
-  from a session here; what it would take is in [`Screenshots/AGENTS.md`](Screenshots/AGENTS.md).
 - **Zooming.** The canvas scrolls but doesn't zoom; SwiftUI's `ScrollView` has no zoom of its own.
 
 ## Gaps

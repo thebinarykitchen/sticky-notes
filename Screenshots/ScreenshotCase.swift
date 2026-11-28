@@ -46,7 +46,14 @@ extension XCUIApplication {
         // Pro shot is the one launched locked and the one that has to show a real price, so it
         // is served instead by the scheme's `StoreKit.storekit`.
         if pro { flags.append(.noStoreKit) }
-        app.launchArguments = flags.map(\.rawValue)
+        // The defaults first, each a name and its value, and the flags after them: the Mac reads
+        // arguments in pairs, so a flag ahead of a default takes its name for a value and leaves
+        // the value over, which AppKit opens as a file, and the app comes up with no window.
+        app.launchArguments = []
+        #if os(macOS)
+            // Not the windows the last launch left, which can be none at all.
+            app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+        #endif
         // The tour version the app is on: `TourProgress.version`.
         app.launchArguments += LaunchDefault.onboardingFinished.arguments(tour ? "0" : "1")
         // Every lesson known: no hint over the boards photographed.
@@ -54,6 +61,7 @@ extension XCUIApplication {
             A11y.Tour.lessonPages.joined(separator: ","))
         app.launchArguments += LaunchDefault.proUnlocked.arguments(pro ? "1" : "0")
         app.launchArguments += LaunchDefault.proUsedMakeNotes.arguments("0")
+        app.launchArguments += flags.map(\.rawValue)
 
         return app
     }

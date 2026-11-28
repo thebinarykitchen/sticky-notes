@@ -21,9 +21,14 @@ final class Listing: ScreenshotCase {
     /// A note tapped comes to the middle, above the keyboard, with the board blurred behind it.
     func testWritingOnANote() {
         launchOntoTheBoard()
-        app.note(saying: Seed.toWriteOn).awaiting("the note to write on").tap()
+        app.note(saying: Seed.toWriteOn).awaiting("the note to write on").press()
         app.find(A11y.Canvas.blur).awaiting("the blur behind the note")
         app.dismissTheKeyboardTip()
+        #if os(macOS)
+            // The Mac selects all of a note's text as the writing starts: the caret at the end
+            // instead, as an iPhone has it.
+            app.typeKey(.rightArrow, modifierFlags: [])
+        #endif
         settle()
         capture(Shot.writingOnANote)
     }
@@ -42,7 +47,7 @@ final class Listing: ScreenshotCase {
         launch(makeNotes: true)
         app.openBoard(Seed.emptyBoard)
         app.writeInMakeNotes(Seed.madeFrom)
-        app.buttons[A11y.MakeNotes.addButton].tap()
+        app.buttons[A11y.MakeNotes.addButton].press()
         app.find(A11y.MakeNotes.text).awaitingDisappearance("the sheet")
         capture(.notesMade, once: app.note(saying: Seed.firstMade), "the notes made")
     }
@@ -60,7 +65,7 @@ final class Listing: ScreenshotCase {
     /// or this would be shot 01 again.
     func testEveryBoard() {
         launchOntoTheBoard()
-        if app.addBoardButton.isHittable {
+        if app.listStandsBeside {
             app.openBoard(Seed.anotherBoard)
             app.note(saying: Seed.onAnotherBoard).awaiting("the other board's notes")
         } else {
@@ -91,7 +96,7 @@ final class Listing: ScreenshotCase {
             "the welcome page")
 
         for (page, shot) in zip(A11y.Tour.lessonPages, Shot.lessons) {
-            app.buttons[A11y.Tour.advanceButton].awaiting("the way on").tap()
+            app.buttons[A11y.Tour.advanceButton].awaiting("the way on").press()
             app.find(A11y.Tour.page(page)).awaiting("the \(page) page")
             capture(shot, once: app.find(A11y.Tour.practiceBoard), "the \(page) page's board")
         }
@@ -104,7 +109,7 @@ final class Listing: ScreenshotCase {
         launch(pro: false)
         app.note(saying: Seed.onTheBoard).awaiting("the board")
         app.showBoards()
-        app.buttons[A11y.Pro.listRow].awaiting("Pro's row").tap()
+        app.buttons[A11y.Pro.listRow].awaiting("Pro's row").press()
         app.find(A11y.Pro.sheet).awaiting("the Pro sheet")
 
         XCTAssertTrue(

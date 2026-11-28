@@ -48,9 +48,11 @@ assumes, getting the images out, and the video: [`README.md`](README.md).
   skips rather than fails.
 - **`VideoPreviews` runs with motion on**, and is the class the `video-preview` section names.
   Its last beat, `notes-made`, is the poster frame (`posterBeat`); rename one, rename both.
-- **iOS only, for now.** The target is `SDKROOT = iphoneos`, like the UI tests, and
-  `launchpad.json` lists only `ios`. A Mac listing means `#if os(macOS)` paths here — the
-  window, not `XCUIScreen`; `click()`, not `tap()` — and a `macos` platform in both sections.
+- **The listing is the Mac's too.** The target is `SDKROOT = auto`, and `launchpad.json`'s
+  `screenshots` section lists `ios` and `macos`; the Mac shots are taken on this Mac, of the
+  window. A Mac path is `#if os(macOS)` here: `press()`, not `tap()`, which reaches no native
+  control on the Mac. `VideoPreviews` is iOS only: its journey pinches a note, and
+  `video-preview` lists only `ios`.
 
 ## Taking them
 

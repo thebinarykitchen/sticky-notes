@@ -247,8 +247,12 @@ final class PreviewBoards: FunctionalPreviewCase {
     /// Wide, the list stands beside the canvas: an iPad in landscape, and a 13-inch one in
     /// portrait too. Skips where nothing stands beside it.
     func testTheListBesideTheCanvas() throws {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        #if os(macOS)
+            throw XCTSkip("A Mac window has no landscape to turn to.")
+        #else
+            XCUIDevice.shared.orientation = .landscapeLeft
+            addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        #endif
         launch()
         try XCTSkipUnless(app.addBoardButton.isHittable, "Nothing stands beside the canvas")
         settle()
