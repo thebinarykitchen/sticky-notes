@@ -59,7 +59,7 @@ struct StickyNotesApp: App {
         }
     }
 
-    private static func openStore() -> ModelContainer {
+    static func openStore() -> ModelContainer {
         // The unit tests are hosted in this process, and must not touch the reader's notes.
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
             return memoryFallback()

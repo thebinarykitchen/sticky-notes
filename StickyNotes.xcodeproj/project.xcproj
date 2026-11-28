@@ -28,6 +28,9 @@
       "path": "../launchpad/Packages/swift-app-kit",
     }, {
       "kind": "local",
+      "path": "../launchpad/Packages/swift-schema-testing",
+    }, {
+      "kind": "local",
       "path": "../launchpad/Packages/swift-app-tour",
     }, {
       "kind": "local",
@@ -192,6 +195,10 @@
         }, {
           "package": "swift-note-kit",
           "product-name": "NoteModel",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "swift-schema-testing",
+          "product-name": "SchemaTesting",
           "build-phase": { "build-phase": "frameworks" },
         },
       ],
