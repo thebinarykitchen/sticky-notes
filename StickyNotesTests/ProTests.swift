@@ -3,6 +3,7 @@ import Foundation
 import LaunchArguments
 import NoteModel
 import PurchaseKit
+import PurchaseTesting
 import Testing
 
 @testable import StickyNotes
@@ -31,22 +32,23 @@ struct ProTests {
         #expect(ProFeature.monthly == [.makeNotes])
     }
 
-    @Test("Every feature has copy of its own", arguments: ProFeature.allCases)
+    /// What the Pro sheet needs of every feature: words for its card, a symbol the system draws, and
+    /// none drawn or offered like another.
+    @Test("Every feature can be shown on the Pro sheet")
+    func theSheetCanShowEveryFeature() {
+        #expect(PurchaseFeatureChecks.problems(in: ProFeature.allCases) == [])
+    }
+
+    @Test("Every feature has a headline and an explanation", arguments: ProFeature.allCases)
     func everyFeatureIsExplained(feature: ProFeature) {
         #expect(!String(localized: feature.headline).isEmpty)
         #expect(!String(localized: feature.explanation).isEmpty)
-        #expect(!String(localized: feature.offer).isEmpty)
-        #expect(!String(localized: feature.allowance).isEmpty)
-        #expect(!String(localized: feature.exhausted).isEmpty)
-        #expect(!feature.symbol.isEmpty)
     }
 
-    @Test("No two features say the same thing, or are drawn the same")
+    @Test("No two features say the same thing")
     func copyIsNotShared() {
         let headlines = Set(ProFeature.allCases.map { String(localized: $0.headline) })
         #expect(headlines.count == ProFeature.allCases.count)
-        let symbols = Set(ProFeature.allCases.map(\.symbol))
-        #expect(symbols.count == ProFeature.allCases.count)
     }
 
     /// The captions interpolate the counts, so unlike ``ProFeature/explanation`` they can't
