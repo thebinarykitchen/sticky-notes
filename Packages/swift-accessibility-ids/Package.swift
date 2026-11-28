@@ -8,8 +8,15 @@ let package = Package(
     products: [
         .library(name: "AccessibilityIdentifiers", targets: ["AccessibilityIdentifiers"])
     ],
+    dependencies: [
+        // The identifiers AppUI's views take by default, which A11y takes its values from.
+        .package(path: "../../../launchpad/Packages/swift-app-kit")
+    ],
     targets: [
-        .target(name: "AccessibilityIdentifiers"),
+        .target(
+            name: "AccessibilityIdentifiers",
+            dependencies: [.product(name: "AppUIIdentifiers", package: "swift-app-kit")]
+        ),
         .testTarget(
             name: "AccessibilityIdentifiersTests",
             dependencies: ["AccessibilityIdentifiers"]

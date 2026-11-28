@@ -1,3 +1,5 @@
+import AppUIIdentifiers
+
 /// Accessibility identifiers shared by the app, which attaches them, and the UI tests, which
 /// query them, so a rename is a compile error.
 ///
@@ -114,15 +116,15 @@ public enum A11y {
     public enum Pro {
         /// The sheet. Apply `.accessibilityElement(children: .contain)` before this identifier,
         /// or the container hides its children.
-        public static let sheet = "pro.sheet"
+        public static let sheet = AppUIIdentifiers.PurchaseSheet.sheet
         /// The purchase button. Its label includes the localized price.
-        public static let buyButton = "pro.buyButton"
+        public static let buyButton = AppUIIdentifiers.PurchaseSheet.buyButton
         /// Retries loading the product, shown in place of ``buyButton``.
-        public static let retryButton = "pro.retryButton"
+        public static let retryButton = AppUIIdentifiers.PurchaseSheet.retryButton
         /// "Restore Purchases". Its label is replaced by a spinner while restoring.
-        public static let restoreButton = "pro.restoreButton"
+        public static let restoreButton = AppUIIdentifiers.PurchaseSheet.restoreButton
         /// What the last purchase or restore came to, shown under ``restoreButton``.
-        public static let message = "pro.message"
+        public static let message = AppUIIdentifiers.PurchaseSheet.message
         /// The colors Pro adds, drawn as notes, on every Pro sheet.
         public static let colorGallery = "pro.colorGallery"
         /// The row under the boards showing Pro's price or that it is unlocked.
@@ -130,7 +132,7 @@ public enum A11y {
         /// Asks the App Store for a Pro bought before, under ``listRow``.
         public static let listRestoreButton = "pro.listRestoreButton"
 
-        public static let reasonPrefix = "pro.reason."
+        public static let reasonPrefix = AppUIIdentifiers.PurchaseSheet.reasonPrefix
         /// Why the sheet is up, keyed by `ProFeature.rawValue` or ``listReason``.
         public static func reason(_ feature: String) -> String { reasonPrefix + feature }
         /// `ProFeature` raw values, for the UI tests. `ProTests` checks they match.

@@ -1,4 +1,3 @@
-import AccessibilityIdentifiers
 import NoteModel
 import AppUI
 import SwiftData
@@ -27,14 +26,7 @@ struct ProSheet: View {
             features: features,
             reason: reason.feature,
             appName: Self.appName,
-            identifiers: PurchaseSheetIdentifiers(
-                sheet: A11y.Pro.sheet,
-                reason: A11y.Pro.reason(reason.id),
-                buyButton: A11y.Pro.buyButton,
-                retryButton: A11y.Pro.retryButton,
-                restoreButton: A11y.Pro.restoreButton,
-                message: A11y.Pro.message
-            ),
+            identifiers: .standard(reason: reason.id),
             reducesMotion: motion.edit == nil,
             macSize: CGSize(width: 420, height: 620),
             // Unlocked, including by a purchase made elsewhere: the color picked is given to the
