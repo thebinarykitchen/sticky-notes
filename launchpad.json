@@ -39,7 +39,7 @@
         "testColdLaunchWithNoArgumentsComesUp()": "runtime.coldLaunch",
         "testAFirstLaunchOpensOnTheTourAndAnEmptyBoard()": "runtime.firstLaunch",
         "testWhatIsWrittenSurvivesARelaunch()": "runtime.storeOpens",
-        "testTheListSaysTheVersionAndOffersSupportAndPrivacy()": "runtime.aboutLinks",
+        "testTheListSaysTheVersionAndOffersSupportAndPrivacy()": "runtime.contactLinks",
         "testEveryScreenPassesTheAccessibilityAudit()": "runtime.accessibilityAudit",
         "testNothingClipsAtTheLargestDynamicType()": "runtime.dynamicType",
         "testEveryVerbIsReachableWithoutAGesture()": "runtime.gestureAlternatives"
