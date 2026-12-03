@@ -316,3 +316,28 @@ a reader's setting too, so check by hand on a device. `VideoPreviews` drags once
 drag's travel doesn't, so the note moves away from the finger (seen with
 `-AppleTextDirection YES -NSForceRightToLeftWritingDirection YES`). Nothing right-to-left ships
 yet. The Move actions take left and right as seen.
+
+## Before you finish
+
+This is the verify step. A change is done when it has passed what applies below, and the hand-off
+says what ran, what passed, and what didn't run: a device-only check, a suite you skipped, a failure
+you left alone.
+
+- **Build what you touched,** with the `xcodebuild` above, and for anything the Mac compiles, the
+  Mac build in [`docs/build.md`](docs/build.md) too: nothing else catches an API missing on macOS.
+- **Run the tests that cover it.** `swift test --package-path Packages/<name>` for each package you
+  changed (`swift-note-kit`, `swift-accessibility-ids`, `swift-launch-arguments`); the unit suite
+  (`-only-testing:StickyNotesTests`) for anything in the app; and the UI tests for a screen or flow
+  you changed (`-only-testing:StickyNotesUITests/<Class>`). One simulator at a time, chosen by id,
+  and a long run under `caffeinate -i`. Keep `-skip-testing:Screenshots` on a full run.
+- **Format** with the `swift format` line above.
+- **Preflight:** `launchpad preflight`. Seconds, no build; it has to come back with no `fail`.
+- **New user-facing text** is a key with a translator comment, in the catalog of the target it shows
+  in (`StickyNotes/Localizable.xcstrings`). See [`docs/localization.md`](docs/localization.md).
+- **A new view has a `#Preview`.**
+- **A `@Model` change** goes through a new `VersionedSchema`, by the checklist on
+  `NoteMigrationPlan`; a new stored property is taught to undo in `NoteValues`; and the migration
+  and undo tests pass.
+- **A failure you didn't cause** — in code the change doesn't reach — is checked at `HEAD` before
+  you touch it, and named in the hand-off rather than fixed in passing.
+- **Don't commit or push unless asked.**
