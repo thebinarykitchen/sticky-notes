@@ -323,21 +323,34 @@ This is the verify step. A change is done when it has passed what applies below,
 says what ran, what passed, and what didn't run: a device-only check, a suite you skipped, a failure
 you left alone.
 
-- **Build what you touched,** with the `xcodebuild` above, and for anything the Mac compiles, the
-  Mac build in [`docs/build.md`](docs/build.md) too: nothing else catches an API missing on macOS.
-- **Run the tests that cover it.** `swift test --package-path Packages/<name>` for each package you
-  changed (`swift-note-kit`, `swift-accessibility-ids`, `swift-launch-arguments`); the unit suite
-  (`-only-testing:StickyNotesTests`) for anything in the app; and the UI tests for a screen or flow
-  you changed (`-only-testing:StickyNotesUITests/<Class>`). One simulator at a time, chosen by id,
-  and a long run under `caffeinate -i`. Keep `-skip-testing:Screenshots` on a full run.
-- **Format** with the `swift format` line above.
-- **Preflight:** `launchpad preflight`. Seconds, no build; it has to come back with no `fail`.
-- **New user-facing text** is a key with a translator comment, in the catalog of the target it shows
-  in (`StickyNotes/Localizable.xcstrings`). See [`docs/localization.md`](docs/localization.md).
+- **Run `launchpad verify --fix`** from the repo root. It formats the Swift files you changed and
+  syncs the string catalogs from a fresh build, leaving out `#Preview` strings. Then it runs what
+  your change reaches: preflight's static checks, the tests of each package you changed, the app and
+  its test bundles for the simulator, the unit suite, the Mac build, a Release build when you
+  touched an `#if` or a launch flag, and copy-paste detection. A warning on a line you wrote fails
+  it, and so does a string you wrote with no translator comment. It leases its own simulator and
+  keeps the Mac awake. It has to end with no failure. Paste the block it ends with into the
+  hand-off, and name each warning and each check that didn't run.
+- **A screen or flow you changed** runs its UI tests too: `launchpad verify --ui <Class>`, once per
+  class in `StickyNotesUITests`. Then look at the screenshots in `.build/verify/test.ui.xcresult`
+  (`xcrun xcresulttool export attachments --path … --output-path …`): a passing UI test shows the
+  elements are there, not that the screen looks right.
+- **A layout change** passes `launchpad preflight --stage runtime`: the accessibility audit and the
+  largest Dynamic Type, under Release, on the iPhone and the iPad.
+- **New logic has a test of its own,** in the package when it lives in one. Running the suites
+  that already exist doesn't count.
+- **New user-facing text** reads the way [`docs/localization.md`](docs/localization.md) says. Read
+  the catalog's diff: each key `--fix` added should be one you meant to add.
+- **A new control has an `A11y` identifier**, and its UI test finds it by that, never by its label.
 - **A new view has a `#Preview`.**
 - **A `@Model` change** goes through a new `VersionedSchema`, by the checklist on
   `NoteMigrationPlan`; a new stored property is taught to undo in `NoteValues`; and the migration
-  and undo tests pass.
+  and undo tests pass. The hand-off says the CloudKit schema has to be deployed to production before
+  the next build ships.
+- **A change to what Pro unlocks** changes the in-app copy, the review notes in `launchpad.json` and
+  the App Store description with it.
+- **Read your own diff** before handing off: no `print`, no debug flag left on, no commented-out code,
+  no file you didn't mean to add.
 - **A failure you didn't cause** — in code the change doesn't reach — is checked at `HEAD` before
   you touch it, and named in the hand-off rather than fixed in passing.
 - **Don't commit or push unless asked.**
