@@ -69,14 +69,16 @@ final class TourTests: AppTestCase {
             "\(what): \(query.count), not \(count)", file: file, line: line)
     }
 
-    func testTheTourIsUpOnAFirstLaunch() {
+    /// Up on a first launch. Pressing on walks through every page to the board, the way on
+    /// never shut: not everyone can do every gesture, and the pages don't ask for one. Every page
+    /// passes the accessibility audit, each with words and a board of its own. Each practice
+    /// board runs the canvas's own gesture on notes of its own, and the page knows it was done:
+    /// a double tap adds a note, a pinch resizes one, the bin deletes one that Undo brings back,
+    /// and a pinch until it crumples deletes one. The reader's board is as it was.
+    func testTheTourWalksThroughEveryPageAndItsPractice() throws {
         launchTheTour()
         XCTAssertTrue(app.find(A11y.Tour.view).exists)
-    }
-
-    /// Never shut: not everyone can do every gesture, and the pages don't ask for one.
-    func testPressingOnWalksThroughEveryPageToTheBoard() {
-        launchTheTour()
+        try app.performAccessibilityAudit()
 
         for lesson in A11y.Tour.lessonPages {
             let advance = advance.awaiting("the way on")
@@ -85,116 +87,67 @@ final class TourTests: AppTestCase {
             app.find(A11y.Tour.page(lesson)).awaiting("the \(lesson) page")
             instruction.awaiting("what the \(lesson) page asks the reader to do")
             practiceNotes.firstMatch.awaiting("a note to practise on, on the \(lesson) page")
+            try app.performAccessibilityAudit()
+            XCTAssertFalse(isPractised, "Done before anything was done, on the \(lesson) page")
+
+            let before = practiceNotes.count
+            let note = practiceNotes.firstMatch
+            switch lesson {
+            case "doubleTapToAdd":
+                // Low on the board, where the lesson leaves room.
+                practiceBoard.point(0.3, 0.8).doubleTap()
+                awaitCount(practiceNotes, before + 1, "the practice notes after a double tap")
+                awaitPractised()
+            case "pinchToResize":
+                let start = note.frame.width
+                note.pinch(withScale: 1.4, velocity: 1)
+                awaitPractised()
+                XCTAssertGreaterThan(note.frame.width, start + 20, "the note didn't grow")
+            case "dragToBin":
+                // The bin is where the canvas puts it, at the bottom of the board.
+                let frame = practiceBoard.frame
+                let bin = practiceBoard.point(0, 0).withOffset(
+                    CGVector(dx: frame.width / 2, dy: frame.height - Trash.centerAboveBottom))
+                note.point(0.5, 0.5).press(
+                    forDuration: 0.2, thenDragTo: bin, withVelocity: .slow,
+                    thenHoldForDuration: 0.3)
+                awaitCount(
+                    practiceNotes, before - 1, "the practice notes after one went in the bin")
+                awaitPractised()
+                app.undoButton.awaiting("Undo").tap()
+                awaitCount(practiceNotes, before, "the practice notes after Undo")
+            case "pinchToCrumple":
+                note.pinch(withScale: 0.1, velocity: -3)
+                awaitCount(practiceNotes, before - 1, "the practice notes after a crumple")
+                awaitPractised()
+            default:
+                XCTFail("No practice for the \(lesson) page")
+            }
         }
 
         advance.awaiting("the way out").tap()
         app.surface.awaiting("the board the tour was about")
         XCTAssertFalse(app.find(A11y.Tour.view).exists)
+        XCTAssertEqual(app.notes.count, 0, "Practice reached the reader's board")
     }
 
-    func testSkippingTheTourKeepsItAway() {
+    /// Skipped, the tour stays away after a relaunch. Show Me How, on the empty board, passes
+    /// the accessibility audit and puts the tour back up, as the list of boards does.
+    func testSkippedTheTourStaysAwayUntilShowMeHowOrTheListOfBoards() throws {
         skipTheTourAndRelaunch()
         XCTAssertFalse(app.find(A11y.Tour.view).exists, "The tour came back after being skipped")
-    }
 
-    func testShowMeHowPutsTheTourBackUp() {
-        skipTheTourAndRelaunch()
-
-        app.buttons[A11y.Canvas.tourButton].awaiting("Show Me How, on the empty board").tap()
+        app.buttons[A11y.Canvas.tourButton].awaiting("Show Me How, on the empty board")
+        try app.performAccessibilityAudit()
+        app.buttons[A11y.Canvas.tourButton].tap()
         app.find(A11y.Tour.view).awaiting("the tour, put back up")
         skip.awaiting("the way out").tap()
         app.find(A11y.Tour.view).awaitingDisappearance("the tour")
-    }
-
-    func testTheListOfBoardsPutsTheTourBackUp() {
-        skipTheTourAndRelaunch()
 
         app.showBoards()
         app.buttons[A11y.Boards.tourButton].awaiting("the tour button").tap()
         app.find(A11y.Tour.view).awaiting("the tour, put back up from the list of boards")
         skip.awaiting("the way out").tap()
         app.find(A11y.Tour.view).awaitingDisappearance("the tour")
-    }
-
-    /// The practice board runs the canvas's own double tap, and the page knows it was done.
-    func testDoubleTappingThePracticeBoardAddsANote() {
-        launchTheTour()
-        pressOn(to: "doubleTapToAdd")
-        let before = practiceNotes.count
-        XCTAssertFalse(isPractised, "Done before anything was done")
-
-        // Low on the board, where the lesson leaves room.
-        practiceBoard.point(0.3, 0.8).doubleTap()
-
-        awaitCount(practiceNotes, before + 1, "the practice notes after a double tap")
-        awaitPractised()
-    }
-
-    /// The practice board runs the canvas's own drag and bin, on notes of its own: the reader's
-    /// board is as it was.
-    func testDraggingAPracticeNoteOntoItsBinDeletesItAndUndoBringsItBack() {
-        launchTheTour()
-        pressOn(to: "dragToBin")
-        let before = practiceNotes.count
-        let note = practiceNotes.firstMatch
-
-        // The bin is where the canvas puts it, at the bottom of the board.
-        let frame = practiceBoard.frame
-        let bin = practiceBoard.point(0, 0).withOffset(
-            CGVector(dx: frame.width / 2, dy: frame.height - Trash.centerAboveBottom))
-        note.point(0.5, 0.5).press(
-            forDuration: 0.2, thenDragTo: bin, withVelocity: .slow, thenHoldForDuration: 0.3)
-
-        awaitCount(practiceNotes, before - 1, "the practice notes after one went in the bin")
-        awaitPractised()
-        app.undoButton.awaiting("Undo").tap()
-        awaitCount(practiceNotes, before, "the practice notes after Undo")
-
-        advance.tap()
-        advance.awaiting("the way out").tap()
-        app.surface.awaiting("the board the tour was about")
-        XCTAssertEqual(app.notes.count, 0, "Practice reached the reader's board")
-    }
-
-    func testPinchingAPracticeNoteResizesIt() {
-        launchTheTour()
-        pressOn(to: "pinchToResize")
-        let note = practiceNotes.firstMatch
-        let start = note.frame.width
-
-        note.pinch(withScale: 1.4, velocity: 1)
-
-        awaitPractised()
-        XCTAssertGreaterThan(note.frame.width, start + 20, "the note didn't grow")
-    }
-
-    func testPinchingAPracticeNoteUntilItCrumplesDeletesIt() {
-        launchTheTour()
-        pressOn(to: "pinchToCrumple")
-        let before = practiceNotes.count
-
-        practiceNotes.firstMatch.pinch(withScale: 0.1, velocity: -3)
-
-        awaitCount(practiceNotes, before - 1, "the practice notes after a crumple")
-        awaitPractised()
-    }
-
-    /// Every page: each has words and a board of its own.
-    func testTheTourPassesTheAccessibilityAudit() throws {
-        launchTheTour()
-        try app.performAccessibilityAudit()
-
-        for lesson in A11y.Tour.lessonPages {
-            advance.awaiting("the way on").tap()
-            app.find(A11y.Tour.page(lesson)).awaiting("the \(lesson) page")
-            practiceNotes.firstMatch.awaiting("a note to practise on")
-            try app.performAccessibilityAudit()
-        }
-    }
-
-    func testShowMeHowPassesTheAccessibilityAudit() throws {
-        launch()
-        app.buttons[A11y.Canvas.tourButton].awaiting("Show Me How, on the empty board")
-        try app.performAccessibilityAudit()
     }
 }

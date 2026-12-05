@@ -26,28 +26,23 @@ final class ResizeTests: AppTestCase {
         XCTAssertEqual(note.frame.width, Side.start, accuracy: 1)
     }
 
-    func testPinchingOutMakesANoteBiggerUpToTheLimit() {
-        note.pinch(withScale: 1.4, velocity: 1)
-        XCTAssertGreaterThan(note.frame.width, Side.start + 20, "the note didn't grow")
+    /// The menu resizes a note one step at a time, the same verb for anyone a pinch doesn't
+    /// suit; menu items drop their identifiers, so they're matched by label. Pinched in to a side
+    /// between the crumple and the minimum, a note is held at the minimum, not deleted; pinched
+    /// out, it grows, up to the maximum, and stays square.
+    func testTheMenuAndAPinchResizeANoteWithinItsLimits() {
+        note.openMenu(showing: app.buttons["Make Bigger"], "Make Bigger").tap()
+        XCTAssertEqual(note.frame.width, Side.start + Side.step, accuracy: 1)
+        note.openMenu(showing: app.buttons["Make Smaller"], "Make Smaller").tap()
+        XCTAssertEqual(note.frame.width, Side.start, accuracy: 1)
 
+        note.pinch(withScale: 0.55, velocity: -1)
+        XCTAssertEqual(note.frame.width, Side.min, accuracy: 1)
+
+        note.pinch(withScale: 1.4, velocity: 1)
+        XCTAssertGreaterThan(note.frame.width, Side.min + 20, "the note didn't grow")
         note.pinch(withScale: 6, velocity: 3)
         XCTAssertEqual(note.frame.width, Side.max, accuracy: 1)
         XCTAssertEqual(note.frame.height, Side.max, accuracy: 1, "a note stays square")
-    }
-
-    /// To a side between the crumple and the minimum: held at the minimum, not deleted.
-    func testPinchingInMakesANoteSmallerDownToTheLimit() {
-        note.pinch(withScale: 0.55, velocity: -1)
-        XCTAssertEqual(note.frame.width, Side.min, accuracy: 1)
-    }
-
-    /// The same verb, for anyone a pinch doesn't suit. Menu items drop their identifiers, so
-    /// they're matched by label.
-    func testTheMenuResizesANoteOneStepAtATime() {
-        note.openMenu(showing: app.buttons["Make Bigger"], "Make Bigger").tap()
-        XCTAssertEqual(note.frame.width, Side.start + Side.step, accuracy: 1)
-
-        note.openMenu(showing: app.buttons["Make Smaller"], "Make Smaller").tap()
-        XCTAssertEqual(note.frame.width, Side.start, accuracy: 1)
     }
 }

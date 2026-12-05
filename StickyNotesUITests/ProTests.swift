@@ -34,86 +34,67 @@ final class ProTests: AppTestCase {
         app.find(A11y.Canvas.emptyState).awaiting("the new board \(name)")
     }
 
-    // MARK: - Boards
+    // MARK: - Boards and colors
 
-    /// The samples are two boards; the third is free, and the fourth asks. New Board is never
-    /// drawn dead.
-    func testAFourthBoardOffersPro() {
+    /// The samples are two boards; the third is free, and the fourth asks rather than prompting
+    /// for a name, New Board never drawn dead. The sheet passes the accessibility audit. A board
+    /// deleted frees its place. A color only Pro has is shown on the sheet, not written: the
+    /// note is still yellow; a free one is just chosen.
+    func testWithoutProAFourthBoardAndAProColorOfferPro() throws {
         launch(seeded: true)
         app.showBoards()
         addBoard("Groceries")
-
         app.showBoards()
         XCTAssertTrue(app.addBoardButton.isEnabled)
         app.addBoardButton.tap()
         awaitSheet(for: "boards")
         XCTAssertFalse(app.alerts.firstMatch.exists, "the name prompt came up behind the sheet")
-
+        // On an iPad the sheet leaves the board in view behind its dimming, hidden from
+        // accessibility while the sheet is up: the audit reads that text and finds no element
+        // for it ("Potentially inaccessible text", with none). Seen on iOS 27; the same sheet
+        // passes on an iPhone, where it covers everything.
+        try app.performAccessibilityAudit { issue in
+            issue.auditType == .elementDetection && issue.element == nil
+        }
         closeSheet()
         XCTAssertFalse(app.boardRow("Untitled Board").exists)
-    }
 
-    func testWithProBoardsAreUnlimited() {
-        launch(seeded: true, pro: .unlocked)
-        app.showBoards()
-        addBoard("Groceries")
-        app.showBoards()
-        addBoard("Garden")
-        XCTAssertFalse(sheet.exists)
-    }
-
-    /// A board deleted frees its place.
-    func testDeletingABoardFreesItsPlace() {
-        launch(seeded: true)
-        app.showBoards()
-        addBoard("Groceries")
-
-        app.showBoards()
         let row = app.boardRow("Groceries")
-        row.awaiting("the third board").openMenu(showing: app.buttons["Delete"], "the Delete item").tap()
+        row.awaiting("the third board").openMenu(showing: app.buttons["Delete"], "the Delete item")
+            .tap()
         app.buttons["Delete Board"].awaiting("the confirmation").tap()
         row.awaitingDisappearance("the deleted board")
-
         addBoard("Garden")
         XCTAssertFalse(sheet.exists)
-    }
 
-    // MARK: - Colors
-
-    /// The color only Pro has is shown on the sheet, not written: the note is still yellow.
-    func testAProColorOffersProAndLeavesTheNoteAsItWas() {
-        launch(seeded: true)
+        app.openBoard("Home")
         let note = app.note(saying: "Buy oat milk").awaiting("a seeded note")
-
         note.openMenu(showing: app.buttons["Purple"], "the colors").tap()
         awaitSheet(for: "colors")
         closeSheet()
-
         XCTAssertEqual(app.note(saying: "Buy oat milk").label, "Yellow note")
-    }
 
-    func testAFreeColorIsJustChosen() {
-        launch(seeded: true)
-        let note = app.note(saying: "Buy oat milk").awaiting("a seeded note")
-
-        note.openMenu(showing: app.buttons["Green"], "the colors").tap()
+        app.note(saying: "Buy oat milk").openMenu(showing: app.buttons["Green"], "the colors").tap()
         app.surface.point(0.5, 0.05).tap()
         app.buttons["Delete"].awaitingDisappearance("the menu")
-
         XCTAssertFalse(sheet.exists)
         XCTAssertEqual(app.note(saying: "Buy oat milk").label, "Green note")
     }
 
-    func testWithProEveryColorIsChosen() {
+    func testWithProBoardsAreUnlimitedAndEveryColorIsChosen() {
         launch(seeded: true, pro: .unlocked)
         let note = app.note(saying: "Buy oat milk").awaiting("a seeded note")
-
         note.openMenu(showing: app.buttons["Purple"], "the colors").tap()
         app.surface.point(0.5, 0.05).tap()
         app.buttons["Delete"].awaitingDisappearance("the menu")
-
         XCTAssertFalse(sheet.exists)
         XCTAssertEqual(app.note(saying: "Buy oat milk").label, "Purple note")
+
+        app.showBoards()
+        addBoard("Groceries")
+        app.showBoards()
+        addBoard("Garden")
+        XCTAssertFalse(sheet.exists)
     }
 
     // MARK: - Make Notes
@@ -165,21 +146,5 @@ final class ProTests: AppTestCase {
         XCTAssertFalse(sheet.waitForExistence(timeout: 1))
         // Still there once bought: App Review looks for it whatever the account has.
         app.buttons[A11y.Pro.listRestoreButton].awaiting("Restore Purchases, under the boards")
-    }
-
-    func testTheSheetPassesTheAccessibilityAudit() throws {
-        launch(seeded: true)
-        app.showBoards()
-        addBoard("Groceries")
-        app.showBoards()
-        app.addBoardButton.tap()
-        awaitSheet(for: "boards")
-        // On an iPad the sheet leaves the board in view behind its dimming, hidden from
-        // accessibility while the sheet is up: the audit reads that text and finds no element
-        // for it ("Potentially inaccessible text", with none). Seen on iOS 27; the same sheet
-        // passes on an iPhone, where it covers everything.
-        try app.performAccessibilityAudit { issue in
-            issue.auditType == .elementDetection && issue.element == nil
-        }
     }
 }

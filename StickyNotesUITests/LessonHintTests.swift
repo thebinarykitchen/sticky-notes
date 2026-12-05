@@ -14,11 +14,4 @@ final class LessonHintTests: AppTestCase {
         app.find(A11y.Canvas.lessonHint).awaiting("the hint")
         XCTAssertTrue(app.buttons[A11y.Canvas.lessonHintDismiss].exists, "a hint with no way off")
     }
-
-    /// Every lesson known, as every other test launches: no hint over the notes.
-    func testEveryGestureKnownHintsNothing() {
-        launch(seeded: true)
-        app.notes.firstMatch.awaiting("the seeded notes")
-        XCTAssertFalse(app.find(A11y.Canvas.lessonHint).exists, "a hint for a known gesture")
-    }
 }

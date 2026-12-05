@@ -23,64 +23,73 @@ final class ScrollTests: AppTestCase {
         )
     }
 
-    /// Board (0, 0) is the canvas's top-left, as it always was: notes open where they were left.
-    func testABoardOpensWithItsNotesWhereTheyWere() {
+    /// Board (0, 0) is the canvas's top-left, as it always was: notes open where they were
+    /// left. Dragging the empty canvas scrolls it, after which a double tap adds a note there
+    /// and the toolbar's button adds one in the middle of the canvas.
+    func testTheCanvasScrollsAndAddsWhereItIsAfterwards() {
         launch(seeded: true)
-        let note = app.note(saying: "Buy oat milk").awaiting("a seeded note")
-        let canvas = app.surface.frame
+        let oatMilk = app.note(saying: "Buy oat milk").awaiting("a seeded note")
+        let note = dentist.awaiting("another seeded note")
+        var canvas = app.surface.frame
         // Where `SampleData` puts it.
-        XCTAssertEqual(note.frame.midX - canvas.minX, 100, accuracy: 1)
-        XCTAssertEqual(note.frame.midY - canvas.minY, 180, accuracy: 1)
-    }
+        XCTAssertEqual(oatMilk.frame.midX - canvas.minX, 100, accuracy: 1)
+        XCTAssertEqual(oatMilk.frame.midY - canvas.minY, 180, accuracy: 1)
 
-    func testDraggingTheEmptyCanvasScrollsIt() {
-        launch(seeded: true)
-        let note = dentist.awaiting("a seeded note")
         let before = note.frame
-
         let moved = scrollTheCanvas()
-
         // A scroll view takes the first few points of a drag to tell it is one.
         XCTAssertEqual(note.frame.midX - before.midX, moved.dx, accuracy: 15)
         XCTAssertEqual(note.frame.midY - before.midY, moved.dy, accuracy: 15)
+
+        let tap = app.surface.point(0.5, 0.35)
+        // Read before tapping: the keyboard shortens the canvas as the new note takes focus.
+        let tapped = tap.screenPoint
+        tap.doubleTap()
+        app.typeText("Tapped after a scroll")
+        app.stopWriting()
+        let tappedNote = app.note(saying: "Tapped after a scroll").awaiting("the new note")
+        XCTAssertEqual(
+            tappedNote.frame.midX, tapped.x, accuracy: 1, "the note at \(tappedNote.frame)")
+        XCTAssertEqual(
+            tappedNote.frame.midY, tapped.y, accuracy: 1, "the note at \(tappedNote.frame)")
+
+        canvas = app.surface.frame
+        app.buttons[A11y.Canvas.addButton].tap()
+        app.typeText("Added after a scroll")
+        // Written on in the middle of what the keyboard leaves until that ends.
+        app.stopWriting()
+        let added = app.note(saying: "Added after a scroll").awaiting("the new note")
+        XCTAssertEqual(added.frame.midX, canvas.midX, accuracy: 1, "the note at \(added.frame)")
+        XCTAssertEqual(added.frame.midY, canvas.midY, accuracy: 1, "the note at \(added.frame)")
     }
 
-    /// The note moves; the canvas doesn't.
-    func testDraggingANoteDoesntScrollTheCanvas() {
+    /// A note dragged moves and the canvas doesn't. Held at the right edge, a note scrolls the
+    /// canvas under it, stays under the finger, and lands where it is let go: further over the
+    /// board than the canvas reached.
+    func testANoteDraggedMovesAloneAndHeldAtTheRightEdgeScrollsTheCanvas() {
         launch(seeded: true)
         let dragged = app.note(saying: "Buy oat milk").awaiting("a seeded note")
         let other = dentist.awaiting("another note")
-        let before = other.frame
+        var before = other.frame
         let target = app.surface.point(0.6, 0.75)
-        let letGo = target.screenPoint
-
+        var letGo = target.screenPoint
         dragged.point(0.5, 0.5).press(
             forDuration: 0.2, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.1)
-
         XCTAssertEqual(other.frame.midX, before.midX, accuracy: 1, "the canvas scrolled")
         XCTAssertEqual(other.frame.midY, before.midY, accuracy: 1, "the canvas scrolled")
         XCTAssertEqual(
             dragged.frame.midX, letGo.x, accuracy: 2, "the note isn't where it was let go")
         XCTAssertEqual(
             dragged.frame.midY, letGo.y, accuracy: 2, "the note isn't where it was let go")
-    }
 
-    /// Held at the right edge, a note scrolls the canvas under it, stays under the finger, and
-    /// lands where it is let go: further over the board than the canvas reached.
-    func testHoldingANoteAtAnEdgeScrollsTheCanvasUnderIt() {
-        launch(seeded: true)
-        let held = app.note(saying: "Buy oat milk").awaiting("a seeded note")
-        let other = dentist.awaiting("another note")
-        let before = other.frame
+        before = other.frame
         let edge = app.surface.point(0, 0.5)
             .withOffset(CGVector(dx: app.surface.frame.width - 8, dy: 0))
-        let letGo = edge.screenPoint
-
-        held.point(0.5, 0.5).press(
+        letGo = edge.screenPoint
+        dragged.point(0.5, 0.5).press(
             forDuration: 0.2, thenDragTo: edge, withVelocity: .slow, thenHoldForDuration: 1)
-
-        XCTAssertEqual(held.frame.midX, letGo.x, accuracy: 3, "the note isn't under the finger")
-        XCTAssertEqual(held.frame.midY, letGo.y, accuracy: 3, "the note isn't under the finger")
+        XCTAssertEqual(dragged.frame.midX, letGo.x, accuracy: 3, "the note isn't under the finger")
+        XCTAssertEqual(dragged.frame.midY, letGo.y, accuracy: 3, "the note isn't under the finger")
         XCTAssertLessThan(other.frame.midX, before.midX - 300, "the canvas didn't scroll")
         XCTAssertEqual(other.frame.midY, before.midY, accuracy: 1, "the canvas scrolled up or down")
     }
@@ -104,40 +113,6 @@ final class ScrollTests: AppTestCase {
         XCTAssertEqual(other.frame.midY, before.midY, accuracy: 1, "the canvas scrolled up or down")
     }
 
-    func testAfterAScrollTheToolbarButtonAddsInTheMiddleOfTheCanvas() {
-        launch(seeded: true)
-        dentist.awaiting("a seeded note")
-        scrollTheCanvas()
-        // Read before adding: the keyboard shortens the canvas as the new note takes focus.
-        let canvas = app.surface.frame
-
-        app.buttons[A11y.Canvas.addButton].tap()
-        app.typeText("Added after a scroll")
-        // Written on in the middle of what the keyboard leaves until that ends.
-        app.stopWriting()
-
-        let note = app.note(saying: "Added after a scroll").awaiting("the new note")
-        XCTAssertEqual(note.frame.midX, canvas.midX, accuracy: 1, "the note at \(note.frame)")
-        XCTAssertEqual(note.frame.midY, canvas.midY, accuracy: 1, "the note at \(note.frame)")
-    }
-
-    func testAfterAScrollADoubleTapAddsANoteThere() {
-        launch(seeded: true)
-        dentist.awaiting("a seeded note")
-        scrollTheCanvas()
-        let tap = app.surface.point(0.5, 0.35)
-        // Read before tapping, as above.
-        let tapped = tap.screenPoint
-
-        tap.doubleTap()
-        app.typeText("Tapped after a scroll")
-        app.stopWriting()
-
-        let note = app.note(saying: "Tapped after a scroll").awaiting("the new note")
-        XCTAssertEqual(note.frame.midX, tapped.x, accuracy: 1, "the note at \(note.frame)")
-        XCTAssertEqual(note.frame.midY, tapped.y, accuracy: 1, "the note at \(note.frame)")
-    }
-
     /// A status-bar tap scrolls to the top of the board: up to the notes' margin, not off into
     /// an endless board.
     func testTheStatusBarScrollsNoFurtherThanTheMargin() {
@@ -148,8 +123,11 @@ final class ScrollTests: AppTestCase {
         // The clock's end of the status bar; its middle is the Dynamic Island.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0))
             .withOffset(CGVector(dx: 0, dy: 20)).tap()
-        // The scroll to the top animates.
-        Thread.sleep(forTimeInterval: 1.5)
+        // The scroll to the top animates: waits for it to start, then to stop.
+        let started = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in note.frame != before }, object: nil)
+        _ = XCTWaiter().wait(for: [started], timeout: 5)
+        note.awaitingStillness()
 
         let moved = note.frame.midY - before.midY
         XCTAssertGreaterThan(moved, 0, "the tap didn't scroll")
