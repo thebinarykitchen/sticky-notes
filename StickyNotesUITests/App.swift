@@ -70,7 +70,7 @@ extension XCUIApplication {
         tour: TourState = .answered, hints: Bool = false, pro: ProState = .locked
     ) -> XCUIApplication {
         let app = XCUIApplication()
-        var flags: [LaunchFlag] = [.reduceMotion]
+        var flags: [LaunchFlag] = [.reduceMotion, .noAnimations]
         switch store {
         case .ephemeral: flags.append(.ephemeralStore)
         case .onDisk: flags.append(.noSync)

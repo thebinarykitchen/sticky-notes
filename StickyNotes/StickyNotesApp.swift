@@ -6,6 +6,10 @@ import PurchaseKit
 import SwiftData
 import SwiftUI
 
+#if canImport(UIKit)
+    import UIKit
+#endif
+
 @main
 struct StickyNotesApp: App {
     private let container: ModelContainer
@@ -24,11 +28,30 @@ struct StickyNotesApp: App {
             creatingOneNamed: String(
                 localized: "My Board", comment: "The name of the board made on first launch."))
         _store = State(initialValue: store)
+        #if canImport(UIKit)
+            if Self.isMotionless { UIView.setAnimationsEnabled(false) }
+        #endif
     }
+
+    /// ``LaunchFlag/noAnimations``: UIKit's animations are turned off in `init`, SwiftUI's by
+    /// the root view's transaction.
+    private static let isMotionless: Bool = {
+        #if DEBUG
+            LaunchFlag.noAnimations.isPresent()
+        #else
+            false
+        #endif
+    }()
 
     var body: some Scene {
         WindowGroup {
             BoardsView()
+                .transaction {
+                    if Self.isMotionless {
+                        $0.animation = nil
+                        $0.disablesAnimations = true
+                    }
+                }
                 .foldsStarterBoards()
                 .stagesTheTour(.app, size: OnboardingView.macSize) { OnboardingView() }
                 .watchesTheStore(pro.purchase, onActive: pro.allowance.rollOver)

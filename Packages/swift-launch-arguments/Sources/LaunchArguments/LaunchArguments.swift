@@ -35,6 +35,11 @@ public enum LaunchFlag: String, CaseIterable, LaunchFlagKey {
     /// Skips StoreKit and reads Pro state from defaults, so ``LaunchDefault/proUnlocked`` isn't
     /// overwritten by a store reporting nothing owned. Debug builds only.
     case noStoreKit = "--no-storekit"
+
+    /// Turns off UIKit's and SwiftUI's animations, so XCTest's wait for the app to go idle after
+    /// each step ends when the screen changes rather than when a sheet, push or scroll stops
+    /// moving. Debug builds only: the Release preflight run and the captures keep their motion.
+    case noAnimations = "--no-animations"
 }
 
 /// A `UserDefaults` key the app keeps and a test can preset for one launch.

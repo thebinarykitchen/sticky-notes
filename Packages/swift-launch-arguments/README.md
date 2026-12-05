@@ -20,6 +20,7 @@ tapping — a test that adds its own note by double-tapping also proves double-t
 | `--seed-store` | Several notes to act on without adding each first. Debug builds only, like every path into `SampleData`. |
 | `--seed-listing` | The boards the App Store listing photographs, in place of `--seed-store`'s: some thirty notes laid out by the canvases they are shot on, which no test should be adding by hand. Debug builds only. |
 | `--reduce-motion` | The app settles sooner: adds and deletes don't animate, so a test isn't waiting for idle. |
+| `--no-animations` | Turns off UIKit's and SwiftUI's animations, so XCTest's wait for the app to go idle after each step ends when the screen changes, not when a sheet, push or scroll stops moving. About 60% less waiting in Writer's suite. Debug builds only; the Release preflight run and the captures keep their motion. |
 | `--no-apple-intelligence` | Whether the on-device model runs in the Simulator depends on the Mac hosting it, and no tap turns it off. Without it, a test's toolbar would differ from Mac to Mac. |
 | `--fake-apple-intelligence` | The model's notes vary from run to run, and it runs only where the host Mac has it. The stand-in makes a note of each line or comma-separated item, so a test knows what it gets. Debug builds only. |
 | `--no-storekit` | A simulator asked what it owns answers nothing, and the app believes the store over its own cache — so without it a preset `pro.unlocked` is locked straight back. Debug builds only: on a Mac a launch argument is an `open --args` away. |
