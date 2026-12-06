@@ -18,10 +18,12 @@ final class MakeNotesTests: AppTestCase {
             canvas.makeNotesButton.awaiting("Make Notes")
             try canvas.audit()
                 .openMakeNotes()
+                .puttingTheKeyboardAway()
                 .audit()
                 // The audit takes the keyboard away.
                 .focus()
                 .write("Milk")
+                .puttingTheKeyboardAway()
                 .audit()
         }
         step("Cancel adds nothing") {

@@ -55,6 +55,19 @@ struct MakeNotes: Screen {
         return self
     }
 
+    /// Lets the keyboard go as an audit takes it, and waits for the sheet to come down to its
+    /// part height without it. An audit that takes the keyboard itself samples the sheet on the
+    /// way down, and reads the title, blurred in passing, as text with no element.
+    @discardableResult
+    func puttingTheKeyboardAway() throws -> Self {
+        // Every issue ignored: this audit runs for what it does to the keyboard, which one of a
+        // single type, `.sufficientElementDescription`, left up.
+        try app.performAccessibilityAudit { _ in true }
+        app.keyboards.firstMatch.awaitingDisappearance("the keyboard")
+        field.awaitingStillness()
+        return self
+    }
+
     /// Taps the field, which an audit takes the keyboard from.
     @discardableResult
     func focus() -> Self {
