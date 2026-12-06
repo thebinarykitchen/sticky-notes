@@ -1,4 +1,5 @@
 import AccessibilityIdentifiers
+import PurchaseUITesting
 import UITestSupport
 import XCTest
 
@@ -86,61 +87,17 @@ struct MakeNotes: Screen {
         return ProSheet(app: app, presenter: Canvas(app: app))
             .awaiting()
             .expectReason("makeNotes")
+            .expectColors()
     }
 }
 
-/// The sheet that sells Pro. Every launch passes `--no-storekit`, so the price never loads and
-/// it offers Try Again; buying itself is `PurchaseTests`', against `SKTestSession`.
-///
-/// Generic over the screen that brought it up, which ``close()`` returns to.
+/// What this app's Pro sheet shows besides what every app's does: the colors Pro adds.
 @MainActor
-struct ProSheet<Presenter: Screen>: Screen {
-    let app: XCUIApplication
-    let presenter: Presenter
-
-    var anchor: XCUIElement { app.find(A11y.Pro.sheet) }
-    var name: String { "the Pro sheet" }
-
-    /// Fails unless the sheet says it came up for `feature`, with the colors Pro adds drawn:
-    /// every sheet shows them, whatever brought it up.
+extension ProSheet {
+    /// Fails unless the colors Pro adds are drawn: every sheet shows them, whatever brought it up.
     @discardableResult
-    func expectReason(
-        _ feature: String, file: StaticString = #filePath, line: UInt = #line
-    ) -> Self {
-        app.find(A11y.Pro.reason(feature)).awaiting(
-            "the reason \(feature)", file: file, line: line)
-        app.find(A11y.Pro.colorGallery).awaiting(
-            "the Pro colors, on the sheet for \(feature)", file: file, line: line)
-        return self
-    }
-
-    /// Restore, which under `--no-storekit` finds nothing, as a store with nothing to restore
-    /// would, and says so.
-    @discardableResult
-    func restore() -> Self {
-        app.buttons[A11y.Pro.restoreButton].tap()
-        app.find(A11y.Pro.message).awaiting("what the restore found")
-        return self
-    }
-
-    /// The system's Cancel, in the navigation bar: outside the container `A11y.Pro.sheet` names,
-    /// so found by its label.
-    @discardableResult
-    func close() -> Presenter {
-        app.navigationBars.buttons["Cancel"].tap()
-        awaitingDisappearance()
-        return presenter
-    }
-}
-
-@MainActor
-extension Screen {
-    /// Fails if the Pro sheet is up: what was just done should have been free.
-    @discardableResult
-    func expectNoProSheet(
-        _ message: String, file: StaticString = #filePath, line: UInt = #line
-    ) -> Self {
-        XCTAssertFalse(app.find(A11y.Pro.sheet).exists, message, file: file, line: line)
+    func expectColors(file: StaticString = #filePath, line: UInt = #line) -> Self {
+        app.find(A11y.Pro.colorGallery).awaiting("the Pro colors", file: file, line: line)
         return self
     }
 }

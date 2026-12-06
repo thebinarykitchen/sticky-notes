@@ -1,4 +1,5 @@
 import AccessibilityIdentifiers
+import PurchaseUITesting
 import UITestSupport
 import XCTest
 
@@ -52,6 +53,7 @@ struct Boards: Screen {
         let sheet = ProSheet(app: app, presenter: self)
             .awaiting()
             .expectReason("boards")
+            .expectColors()
         XCTAssertFalse(
             app.alerts.firstMatch.exists, "the name prompt came up behind the sheet",
             file: file, line: line)
@@ -117,6 +119,7 @@ struct Boards: Screen {
         return ProSheet(app: app, presenter: self)
             .awaiting()
             .expectReason(A11y.Pro.listReason)
+            .expectColors()
     }
 
     /// The list's tour button, which puts the tour back up.

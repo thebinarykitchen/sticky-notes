@@ -247,6 +247,10 @@
           "package": "swift-ui-test-support",
           "product-name": "UITestSupport",
           "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "swift-app-kit",
+          "product-name": "PurchaseUITesting",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {

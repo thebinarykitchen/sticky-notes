@@ -1,4 +1,5 @@
 import AccessibilityIdentifiers
+import PurchaseUITesting
 import UITestSupport
 import XCTest
 
@@ -155,6 +156,7 @@ struct Canvas: Screen {
         return ProSheet(app: app, presenter: self)
             .awaiting()
             .expectReason("colors")
+            .expectColors()
     }
 
     /// Closes a note's menu, which picking a color leaves open, with a tap at the top of the
@@ -197,6 +199,7 @@ struct Canvas: Screen {
         let sheet = ProSheet(app: app, presenter: self)
             .awaiting()
             .expectReason("makeNotes")
+            .expectColors()
         XCTAssertFalse(MakeNotes(app: app).isShowing, "the sheet came up", file: file, line: line)
         return sheet
     }

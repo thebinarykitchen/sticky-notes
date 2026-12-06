@@ -1,4 +1,5 @@
 import AccessibilityIdentifiers
+import PurchaseUITesting
 import UITestSupport
 import XCTest
 
