@@ -23,8 +23,7 @@ struct Overview: Screen {
     @discardableResult
     func cancel() -> Canvas {
         app.navigationBars.buttons["Cancel"].tap()
-        awaitingDisappearance()
-        return Canvas(app: app)
+        return leaving(to: Canvas(app: app))
     }
 
     /// Picks the note saying `text`, which brings it to the middle of the canvas. Not `tap()` on
@@ -32,8 +31,7 @@ struct Overview: Screen {
     @discardableResult
     func pick(_ text: String) -> Canvas {
         note(saying: text).point(0.5, 0.5).tap()
-        awaitingDisappearance()
-        return Canvas(app: app)
+        return leaving(to: Canvas(app: app))
     }
 }
 
@@ -68,16 +66,14 @@ struct MakeNotes: Screen {
     @discardableResult
     func cancel() -> Canvas {
         app.buttons["Cancel"].tap()
-        awaitingDisappearance()
-        return Canvas(app: app)
+        return leaving(to: Canvas(app: app))
     }
 
     /// Add Notes, which closes the sheet.
     @discardableResult
     func addNotes() -> Canvas {
         app.buttons[A11y.MakeNotes.addButton].tap()
-        awaitingDisappearance()
-        return Canvas(app: app)
+        return leaving(to: Canvas(app: app))
     }
 
     /// Add Notes on the last free run, which offers Pro as the notes land.

@@ -96,16 +96,14 @@ struct Tour<Presenter: Screen>: Screen {
     @discardableResult
     func skip() -> Presenter {
         app.buttons[A11y.Tour.skipButton].awaiting("the way out").tap()
-        awaitingDisappearance()
-        return presenter.awaiting()
+        return leaving(to: presenter)
     }
 
     /// Presses on past the last page, back to what put it up.
     @discardableResult
     func finish() -> Presenter {
         advanceButton.awaiting("the way out").tap()
-        awaitingDisappearance()
-        return presenter.awaiting()
+        return leaving(to: presenter)
     }
 }
 
