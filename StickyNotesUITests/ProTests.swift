@@ -8,32 +8,6 @@ import XCTest
 ///
 /// Uses the sample boards: "Home", with the yellow "Buy oat milk", then "Work".
 final class ProTests: AppTestCase {
-    private var sheet: XCUIElement { app.find(A11y.Pro.sheet) }
-
-    /// Waits for the sheet up for `reason`, with the colors Pro adds drawn: every sheet shows
-    /// them, whatever brought it up.
-    private func awaitSheet(for reason: String) {
-        sheet.awaiting("the Pro sheet")
-        app.find(A11y.Pro.reason(reason)).awaiting("the reason \(reason)")
-        app.find(A11y.Pro.colorGallery).awaiting("the Pro colors, on the sheet for \(reason)")
-    }
-
-    /// The system's Cancel, found by its label, in the navigation bar: outside the container
-    /// ``A11y/Pro/sheet`` names.
-    private func closeSheet() {
-        app.navigationBars.buttons["Cancel"].tap()
-        sheet.awaitingDisappearance("the Pro sheet")
-    }
-
-    /// Adds a board named `name` through the name prompt, and waits for its empty canvas.
-    private func addBoard(_ name: String) {
-        app.addBoardButton.tap()
-        let field = app.alerts.textFields.firstMatch.awaiting("the name field")
-        field.typeText(name)
-        app.alerts.buttons["Create"].tap()
-        app.find(A11y.Canvas.emptyState).awaiting("the new board \(name)")
-    }
-
     // MARK: - Boards and colors
 
     /// The samples are two boards; the third is free, and the fourth asks rather than prompting
@@ -41,60 +15,63 @@ final class ProTests: AppTestCase {
     /// deleted frees its place. A color only Pro has is shown on the sheet, not written: the
     /// note is still yellow; a free one is just chosen.
     func testWithoutProAFourthBoardAndAProColorOfferPro() throws {
-        launch(seeded: true)
-        app.showBoards()
-        addBoard("Groceries")
-        app.showBoards()
-        XCTAssertTrue(app.addBoardButton.isEnabled)
-        app.addBoardButton.tap()
-        awaitSheet(for: "boards")
-        XCTAssertFalse(app.alerts.firstMatch.exists, "the name prompt came up behind the sheet")
-        // On an iPad the sheet leaves the board in view behind its dimming, hidden from
-        // accessibility while the sheet is up: the audit reads that text and finds no element
-        // for it ("Potentially inaccessible text", with none). Seen on iOS 27; the same sheet
-        // passes on an iPhone, where it covers everything.
-        try app.performAccessibilityAudit { issue in
-            issue.auditType == .elementDetection && issue.element == nil
+        let canvas = launch(seeded: true)
+
+        let boards = try step("The third board is free; the fourth offers Pro") {
+            let boards = canvas.showBoards()
+                .addBoard("Groceries")
+                .showBoards()
+            let sheet = boards.addBoardExpectingPro()
+            // On an iPad the sheet leaves the board in view behind its dimming, hidden from
+            // accessibility while the sheet is up: the audit reads that text and finds no element
+            // for it ("Potentially inaccessible text", with none). Seen on iOS 27; the same sheet
+            // passes on an iPhone, where it covers everything.
+            return try sheet.audit { issue in
+                issue.auditType == .elementDetection && issue.element == nil
+            }
+            .close()
+            .check { XCTAssertFalse($0.row("Untitled Board").exists) }
         }
-        closeSheet()
-        XCTAssertFalse(app.boardRow("Untitled Board").exists)
-
-        let row = app.boardRow("Groceries")
-        row.awaiting("the third board").openMenu(showing: app.buttons["Delete"], "the Delete item")
-            .tap()
-        app.buttons["Delete Board"].awaiting("the confirmation").tap()
-        row.awaitingDisappearance("the deleted board")
-        addBoard("Garden")
-        XCTAssertFalse(sheet.exists)
-
-        app.openBoard("Home")
-        let note = app.note(saying: "Buy oat milk").awaiting("a seeded note")
-        note.openMenu(showing: app.buttons["Purple"], "the colors").tap()
-        awaitSheet(for: "colors")
-        closeSheet()
-        XCTAssertEqual(app.note(saying: "Buy oat milk").label, "Yellow note")
-
-        app.note(saying: "Buy oat milk").openMenu(showing: app.buttons["Green"], "the colors").tap()
-        app.surface.point(0.5, 0.05).tap()
-        app.buttons["Delete"].awaitingDisappearance("the menu")
-        XCTAssertFalse(sheet.exists)
-        XCTAssertEqual(app.note(saying: "Buy oat milk").label, "Green note")
+        step("A board deleted frees its place") {
+            boards.delete("Groceries")
+                .addBoard("Garden")
+                .expectNoProSheet("the third board, again, asked for Pro")
+        }
+        step("A Pro color offers Pro, and the note stays yellow") {
+            let home = canvas.openBoard("Home")
+            home.chooseExpectingPro(
+                "Purple", fromTheMenuOf: home.note(saying: "Buy oat milk").awaiting("a seeded note")
+            )
+            .close()
+            .check { XCTAssertEqual($0.note(saying: "Buy oat milk").label, "Yellow note") }
+        }
+        step("A free color is just chosen") {
+            canvas.choose("Green", fromTheMenuOf: canvas.note(saying: "Buy oat milk"))
+                .closeTheMenu()
+                .expectNoProSheet("a free color asked for Pro")
+                .check { XCTAssertEqual($0.note(saying: "Buy oat milk").label, "Green note") }
+        }
     }
 
     func testWithProBoardsAreUnlimitedAndEveryColorIsChosen() {
-        launch(seeded: true, pro: .unlocked)
-        let note = app.note(saying: "Buy oat milk").awaiting("a seeded note")
-        note.openMenu(showing: app.buttons["Purple"], "the colors").tap()
-        app.surface.point(0.5, 0.05).tap()
-        app.buttons["Delete"].awaitingDisappearance("the menu")
-        XCTAssertFalse(sheet.exists)
-        XCTAssertEqual(app.note(saying: "Buy oat milk").label, "Purple note")
+        let canvas = launch(seeded: true, pro: .unlocked)
 
-        app.showBoards()
-        addBoard("Groceries")
-        app.showBoards()
-        addBoard("Garden")
-        XCTAssertFalse(sheet.exists)
+        step("Every color is chosen") {
+            canvas.choose(
+                "Purple",
+                fromTheMenuOf: canvas.note(saying: "Buy oat milk").awaiting("a seeded note")
+            )
+            .closeTheMenu()
+            .expectNoProSheet("Pro offered to a reader who has it")
+            .check { XCTAssertEqual($0.note(saying: "Buy oat milk").label, "Purple note") }
+        }
+        step("Boards are unlimited") {
+            canvas.showBoards()
+                .addBoard("Groceries")
+                .showBoards()
+                .addBoard("Garden")
+                .expectNoProSheet("Pro offered to a reader who has it")
+        }
     }
 
     // MARK: - Make Notes
@@ -102,49 +79,50 @@ final class ProTests: AppTestCase {
     /// Spent, Make Notes is still drawn, and offers Pro rather than its sheet.
     func testSpentMakeNotesOffersPro() {
         launch(intelligence: .fake, pro: .makeNotesSpent)
-        app.buttons[A11y.Canvas.makeNotesButton].awaiting("Make Notes").tap()
-        awaitSheet(for: "makeNotes")
-        XCTAssertFalse(app.find(A11y.MakeNotes.text).exists)
+            .openMakeNotesExpectingPro()
     }
 
     /// The last free run makes its notes, and offers Pro as they land.
     func testTheLastFreeRunOffersProAsItsNotesLand() {
         launch(intelligence: .fake, pro: .oneMakeNotesLeft)
-        app.buttons[A11y.Canvas.makeNotesButton].awaiting("Make Notes").tap()
-        app.find(A11y.MakeNotes.text).awaiting("the field notes are made from")
-        app.typeText("Milk, Eggs")
-        app.buttons[A11y.MakeNotes.addButton].tap()
-
-        awaitSheet(for: "makeNotes")
-        closeSheet()
-        app.note(saying: "Milk").awaiting("the first note")
-        app.note(saying: "Eggs").awaiting("the second note")
+            .openMakeNotes()
+            .write("Milk, Eggs")
+            .addNotesExpectingPro()
+            .close()
+            .expectNote("Milk", "the first note")
+            .expectNote("Eggs", "the second note")
     }
 
     // MARK: - The sheet
 
     /// Under `--no-storekit` a restore finds nothing, as a store with nothing to restore would.
     func testTheListOffersProAndRestoreSaysWhatItFound() {
-        launch()
-        app.showBoards()
-        // Beside Pro, for an account that bought it before.
-        app.buttons[A11y.Pro.listRestoreButton].awaiting("Restore Purchases, under the boards")
-        app.buttons[A11y.Pro.listRow].awaiting("Pro's row").tap()
-        awaitSheet(for: A11y.Pro.listReason)
+        let boards = launch().showBoards()
 
-        XCTAssertTrue(app.buttons[A11y.Pro.retryButton].exists, "no price, and no way to retry")
-        app.buttons[A11y.Pro.restoreButton].tap()
-        app.find(A11y.Pro.message).awaiting("what the restore found")
+        step("Beside Pro's row, Restore Purchases, for an account that bought it before") {
+            boards.restoreButton.awaiting("Restore Purchases, under the boards")
+        }
+        step("Pro's row sells it, and a restore says what it found") {
+            boards.openPro()
+                .check {
+                    XCTAssertTrue(
+                        $0.app.buttons[A11y.Pro.retryButton].exists, "no price, and no way to retry"
+                    )
+                }
+                .restore()
+        }
     }
 
     func testWithProTheListSaysSo() {
         launch(pro: .unlocked)
-        app.showBoards()
-        let row = app.find(A11y.Pro.listRow).awaiting("Pro's row")
-        XCTAssertTrue(row.label.contains("Unlocked"), "the row says \(row.label)")
-        row.tap()
-        XCTAssertFalse(sheet.waitForExistence(timeout: 1))
-        // Still there once bought: App Review looks for it whatever the account has.
-        app.buttons[A11y.Pro.listRestoreButton].awaiting("Restore Purchases, under the boards")
+            .showBoards()
+            .check {
+                let row = $0.proRow.awaiting("Pro's row")
+                XCTAssertTrue(row.label.contains("Unlocked"), "the row says \(row.label)")
+                row.tap()
+                XCTAssertFalse($0.app.find(A11y.Pro.sheet).waitForExistence(timeout: 1))
+                // Still there once bought: App Review looks for it whatever the account has.
+                $0.restoreButton.awaiting("Restore Purchases, under the boards")
+            }
     }
 }

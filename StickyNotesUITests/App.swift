@@ -105,93 +105,22 @@ extension XCUIApplication {
         }
         return app
     }
-
-    /// The canvas as it is on screen. The board behind it scrolls.
-    var surface: XCUIElement { find(A11y.Canvas.surface) }
-
-    /// Every note on the canvas — see ``A11y/Note/card``.
-    var notes: XCUIElementQuery {
-        descendants(matching: .any).matching(identifier: A11y.Note.card)
-    }
-
-    /// The banner's Undo, shown for a few seconds after a delete.
-    var undoButton: XCUIElement { buttons[A11y.Canvas.undoButton] }
-
-    /// The note whose text is exactly `text`.
-    func note(saying text: String) -> XCUIElement {
-        notes.containing(NSPredicate(format: "value == %@", text)).firstMatch
-    }
 }
 
-@MainActor
-extension XCUIElement {
-    /// The point at a fraction of this element.
-    func point(_ dx: CGFloat, _ dy: CGFloat) -> XCUICoordinate {
-        coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
-    }
-}
-
-@MainActor
-extension XCUIApplication {
-    /// The board list's `+`, which is only on screen while the list is.
-    var addBoardButton: XCUIElement { buttons[A11y.Boards.addButton] }
-
-    /// Goes back from the canvas to the list of boards, on an iPhone; on an iPad the list is
-    /// already beside it. The back button is UIKit's, labeled with the list's title.
-    func showBoards() {
-        if !addBoardButton.isHittable {
-            navigationBars.buttons["Boards"].awaiting("the back button").tap()
-        }
-        addBoardButton.awaiting("the list of boards")
-    }
-
-    /// The row of the board named `name` in the list of boards, and not the open board's title,
-    /// which on an iPad reads the same.
-    func boardRow(_ name: String) -> XCUIElement {
-        staticTexts.matching(identifier: A11y.Boards.row)
-            .matching(NSPredicate(format: "label == %@", name)).firstMatch
-    }
-
-    /// Opens the board named `name` from the list of boards.
-    func openBoard(_ name: String) {
-        showBoards()
-        boardRow(name).awaiting("the board \(name)").tap()
-        surface.awaiting("the canvas of \(name)")
-    }
-}
-
-/// The bin's place, mirrored from `TrashZone`, which this bundle can't import: its centre is this
-/// far above the bottom of the canvas, in the middle.
-enum Trash {
-    static let centerAboveBottom: CGFloat = 40 + 64 / 2
-}
-
-@MainActor
-extension XCUIApplication {
-    /// The point over the bin, which is only drawn while a note is dragged.
-    var trash: XCUICoordinate {
-        let frame = surface.frame
-        return surface.point(0, 0).withOffset(
-            CGVector(dx: frame.width / 2, dy: frame.height - Trash.centerAboveBottom))
-    }
-
-    /// Ends the writing on a note, which puts it back in its place: a tap on the blur over the
-    /// board, in a corner the note in the middle never reaches.
-    func stopWriting() {
-        surface.point(0, 0).withOffset(CGVector(dx: 8, dy: 8)).tap()
-        find(A11y.Canvas.blur).awaitingDisappearance("the blur")
-    }
-}
-
-/// Base class: launches this suite's app, on top of holding it and stopping at the first failure.
+/// Base class: launches this suite's app, on top of holding it and stopping at the first failure,
+/// and drives it through the screens in `Screens/`.
 class AppTestCase: UITestCase {
     /// Launches and waits for the canvas.
+    @discardableResult
     func launch(
         seeded: Bool = false, store: StoreKind = .ephemeral, intelligence: IntelligenceKind = .off,
         pro: ProState = .locked
-    ) {
+    ) -> Canvas {
         app = .underTest(seeded: seeded, store: store, intelligence: intelligence, pro: pro)
         app.launch()
-        app.surface.awaiting("the canvas")
+        return canvas.awaiting()
     }
+
+    /// The canvas of whatever `app` is, for a test that launches it itself.
+    var canvas: Canvas { Canvas(app: app) }
 }

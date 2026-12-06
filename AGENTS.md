@@ -196,6 +196,10 @@ cross the boundary**: an element is found by `A11y.…` and a launch flag is nam
 `LaunchFlag.…`, so a rename is a compile error rather than a simulator run that fails halfway.
 The exceptions are labels UIKit owns, like a context menu's "Delete".
 
+- A test is a few named `step("…") { … }`s over the screens in `StickyNotesUITests/Screens/`. A
+  screen holds its elements and what is done on it: an action that stays returns the screen,
+  and one that goes somewhere returns where it went, already waited for, so a step reads as
+  one chain. A screen's element or behavior is added there, not as a query in a test.
 - Launch through `AppTestCase.launch(seeded:store:intelligence:)`. It always passes
   `--reduce-motion`, `--ephemeral-store` unless the test is about persistence, and
   `--no-apple-intelligence` unless it is about making notes: whether the model runs in the

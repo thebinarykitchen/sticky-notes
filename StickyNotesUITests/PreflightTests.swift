@@ -7,14 +7,16 @@ import XCTest
 /// `launchpad.json`'s `preflight.tests.runtimeChecks`: rename one here and rename it there, or its
 /// finding falls back to `runtime.<methodName>`.
 final class PreflightTests: AppTestCase {
+    @discardableResult
     private func launchAsShipped(
         store: StoreKind = .ephemeral, tour: TourState = .answered, contentSize: String? = nil
-    ) {
+    ) -> Canvas {
         app = .underTest(store: store, tour: tour)
         if let contentSize {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", contentSize]
         }
         app.launch()
+        return canvas
     }
 
     func testColdLaunchWithNoArgumentsComesUp() {
@@ -22,56 +24,54 @@ final class PreflightTests: AppTestCase {
         app.launch()
 
         XCTAssertEqual(app.state, .runningForeground, "The app did not come up")
-        let arrived = XCUIElement.waitForAny(
-            [app.surface, app.find(A11y.Tour.view)], timeout: 20)
+        let arrived = XCUIElement.waitForAny([canvas.surface, Tour(app: app).anchor], timeout: 20)
         XCTAssertTrue(arrived, "Came up on nothing recognizable")
     }
 
     /// A first launch has the tour, and behind it a board with nothing on it.
     func testAFirstLaunchOpensOnTheTourAndAnEmptyBoard() {
         launchAsShipped(tour: .due)
-        app.find(A11y.Tour.view).awaiting("the tour a first launch opens on")
-        app.buttons[A11y.Tour.skipButton].awaiting("the way out of the tour").tap()
-
-        app.surface.awaiting("the board")
-        app.find(A11y.Canvas.emptyState).awaiting("the empty board's invitation")
-        XCTAssertEqual(app.notes.count, 0, "a first launch starts with no notes")
+        Tour(app: app)
+            .awaiting()
+            .skip()
+            .expectEmpty("the empty board's invitation")
+            .check { XCTAssertEqual($0.notes.count, 0, "a first launch starts with no notes") }
     }
 
     /// On the real store. Cleans up after itself, so it is safe on a store that holds notes.
     func testWhatIsWrittenSurvivesARelaunch() {
-        launchAsShipped(store: .onDisk)
-        app.surface.awaiting("the board")
         let text = "Relaunch \(UUID().uuidString.prefix(8))"
-        app.buttons[A11y.Canvas.addButton].awaiting("the add button").tap()
-        app.typeText(text)
-        app.note(saying: text).awaiting("the typed note")
 
-        // Into the background first, as anyone leaving does, which saves typing that hasn't
-        // paused yet; then gone. Terminating straight away beats the save.
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the app never left")
-        app.terminate()
-        launchAsShipped(store: .onDisk)
-
-        XCTAssertEqual(app.state, .runningForeground, "The store did not open on a relaunch")
-        let note = app.note(saying: text).awaiting("the note after a relaunch")
-        note.openMenu(showing: app.buttons["Delete"], "the Delete item").tap()
-        note.awaitingDisappearance("the cleaned-up note")
+        step("A note written on the real store") {
+            launchAsShipped(store: .onDisk)
+                .awaiting()
+                .addNote(saying: text)
+        }
+        let canvas = step("Left and relaunched, the note is still there") {
+            // Into the background first, as anyone leaving does, which saves typing that hasn't
+            // paused yet; then gone. Terminating straight away beats the save.
+            XCUIDevice.shared.press(.home)
+            XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the app never left")
+            app.terminate()
+            let canvas = launchAsShipped(store: .onDisk)
+            XCTAssertEqual(app.state, .runningForeground, "The store did not open on a relaunch")
+            return canvas.expectNote(text, "the note after a relaunch")
+        }
+        step("Clean up the persistent store") {
+            canvas.delete(canvas.note(saying: text))
+        }
     }
 
     func testTheListSaysTheVersionAndOffersSupportAndPrivacy() {
         launchAsShipped()
-        app.surface.awaiting("the board")
-        app.showBoards()
-
-        let privacy = app.find(A11y.About.privacyLink)
-        for _ in 0..<4 where !privacy.exists {
-            app.collectionViews.firstMatch.swipeUp()
-        }
-        privacy.awaiting("the privacy policy")
-        app.find(A11y.About.supportLink).awaiting("the way to reach a person")
-        app.find(A11y.About.versionRow).awaiting("the version the reader is running")
+            .awaiting()
+            .showBoards()
+            .revealAbout()
+            .check {
+                $0.app.find(A11y.About.privacyLink).awaiting("the privacy policy")
+                $0.app.find(A11y.About.supportLink).awaiting("the way to reach a person")
+                $0.app.find(A11y.About.versionRow).awaiting("the version the reader is running")
+            }
     }
 
     /// Screens the other suites' audits can't reach in a Release build.
@@ -79,51 +79,51 @@ final class PreflightTests: AppTestCase {
         // Clipping and Dynamic Type are `testNothingClipsAtTheLargestDynamicType`'s.
         let audited = XCUIAccessibilityAuditType.all.subtracting([.textClipped, .dynamicType])
 
-        launchAsShipped()
-        app.surface.awaiting("the board")
-        try app.performAccessibilityAudit(for: audited)
-
-        app.showBoards()
-        try app.performAccessibilityAudit(for: audited)
-
-        app.terminate()
-        launchAsShipped(tour: .due)
-        app.find(A11y.Tour.view).awaiting("the tour")
-        try app.performAccessibilityAudit()
+        try step("The board, and the list of boards") {
+            try launchAsShipped()
+                .awaiting()
+                .audit(for: audited)
+                .showBoards()
+                .audit(for: audited)
+        }
+        try step("The tour a first launch opens on") {
+            app.terminate()
+            launchAsShipped(tour: .due)
+            try Tour(app: app)
+                .awaiting()
+                .audit()
+        }
     }
 
     func testNothingClipsAtTheLargestDynamicType() throws {
-        let largest = ContentSize.largest
-        launchAsShipped(contentSize: largest)
-        app.surface.awaiting("the board at the largest type size")
-        try app.performAccessibilityAudit(for: [.textClipped, .dynamicType])
-
-        app.showBoards()
-        try app.performAccessibilityAudit(for: [.textClipped, .dynamicType]) { issue in
-            // A row's `Label` wraps around its icon and is reported as clipped, but draws all of
-            // its words at this size (seen on iOS 27, iPhone 17). Only these two rows: the board a
-            // first launch makes, and Pro's.
-            guard issue.auditType == .textClipped, let label = issue.element?.label else {
-                return false
+        try launchAsShipped(contentSize: ContentSize.largest)
+            .awaiting()
+            .audit(for: [.textClipped, .dynamicType])
+            .showBoards()
+            .audit(for: [.textClipped, .dynamicType]) { issue in
+                // A row's `Label` wraps around its icon and is reported as clipped, but draws all
+                // of its words at this size (seen on iOS 27, iPhone 17). Only these two rows: the
+                // board a first launch makes, and Pro's.
+                guard issue.auditType == .textClipped, let label = issue.element?.label else {
+                    return false
+                }
+                return label.hasPrefix("My Board") || label.hasPrefix("Sticky Notes Pro")
             }
-            return label.hasPrefix("My Board") || label.hasPrefix("Sticky Notes Pro")
-        }
     }
 
     /// The canvas's verbs are gestures, so this checks each has a control: `+` for the double tap,
     /// and the note's menu for a pinch or a drag onto the bin.
     func testEveryVerbIsReachableWithoutAGesture() {
-        launchAsShipped()
-        app.surface.awaiting("the board")
-        XCTAssertEqual(app.notes.count, 0, "the board starts empty")
+        let canvas = launchAsShipped()
+            .awaiting()
+            .check { XCTAssertEqual($0.notes.count, 0, "the board starts empty") }
 
-        app.buttons[A11y.Canvas.addButton].awaiting("the add button").tap()
-        let text = "Verbs"
-        app.typeText(text)
-        let note = app.note(saying: text).awaiting("the note the button added")
-        app.stopWriting()
-
-        note.openMenu(showing: app.buttons["Delete"], "the Delete item").tap()
-        note.awaitingDisappearance("the note the menu deleted")
+        step("+ adds a note") {
+            canvas.addNote(saying: "Verbs")
+                .stopWriting()
+        }
+        step("Its menu deletes it") {
+            canvas.delete(canvas.note(saying: "Verbs"))
+        }
     }
 }

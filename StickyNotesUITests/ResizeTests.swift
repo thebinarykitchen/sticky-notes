@@ -1,4 +1,3 @@
-import AccessibilityIdentifiers
 import UITestSupport
 import XCTest
 
@@ -14,15 +13,15 @@ private enum Side {
 /// On a note of its own: a pinch-in starts its fingers at the note's edges, and a seeded
 /// neighbour overlapping one edge would take that finger.
 final class ResizeTests: AppTestCase {
-    private var note: XCUIElement { app.notes.firstMatch }
+    private var note: XCUIElement { canvas.notes.firstMatch }
 
     override func setUp() async throws {
         try await super.setUp()
         launch()
-        app.buttons[A11y.Canvas.addButton].awaiting("the add button").tap()
-        note.awaiting("the new note")
-        // A new note is written on in the middle, over a blur that takes every touch.
-        app.stopWriting()
+            .add()
+            .check { $0.notes.firstMatch.awaiting("the new note") }
+            // A new note is written on in the middle, over a blur that takes every touch.
+            .stopWriting()
         XCTAssertEqual(note.frame.width, Side.start, accuracy: 1)
     }
 
@@ -31,18 +30,22 @@ final class ResizeTests: AppTestCase {
     /// between the crumple and the minimum, a note is held at the minimum, not deleted; pinched
     /// out, it grows, up to the maximum, and stays square.
     func testTheMenuAndAPinchResizeANoteWithinItsLimits() {
-        note.openMenu(showing: app.buttons["Make Bigger"], "Make Bigger").tap()
-        XCTAssertEqual(note.frame.width, Side.start + Side.step, accuracy: 1)
-        note.openMenu(showing: app.buttons["Make Smaller"], "Make Smaller").tap()
-        XCTAssertEqual(note.frame.width, Side.start, accuracy: 1)
-
-        note.pinch(withScale: 0.55, velocity: -1)
-        XCTAssertEqual(note.frame.width, Side.min, accuracy: 1)
-
-        note.pinch(withScale: 1.4, velocity: 1)
-        XCTAssertGreaterThan(note.frame.width, Side.min + 20, "the note didn't grow")
-        note.pinch(withScale: 6, velocity: 3)
-        XCTAssertEqual(note.frame.width, Side.max, accuracy: 1)
-        XCTAssertEqual(note.frame.height, Side.max, accuracy: 1, "a note stays square")
+        step("The menu resizes a step at a time") {
+            canvas.choose("Make Bigger", fromTheMenuOf: note)
+            XCTAssertEqual(note.frame.width, Side.start + Side.step, accuracy: 1)
+            canvas.choose("Make Smaller", fromTheMenuOf: note)
+            XCTAssertEqual(note.frame.width, Side.start, accuracy: 1)
+        }
+        step("Pinched in short of a crumple, it is held at the minimum") {
+            note.pinch(withScale: 0.55, velocity: -1)
+            XCTAssertEqual(note.frame.width, Side.min, accuracy: 1)
+        }
+        step("Pinched out, it grows, up to the maximum, and stays square") {
+            note.pinch(withScale: 1.4, velocity: 1)
+            XCTAssertGreaterThan(note.frame.width, Side.min + 20, "the note didn't grow")
+            note.pinch(withScale: 6, velocity: 3)
+            XCTAssertEqual(note.frame.width, Side.max, accuracy: 1)
+            XCTAssertEqual(note.frame.height, Side.max, accuracy: 1, "a note stays square")
+        }
     }
 }

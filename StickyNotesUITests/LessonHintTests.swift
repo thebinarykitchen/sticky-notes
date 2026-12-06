@@ -9,9 +9,12 @@ final class LessonHintTests: AppTestCase {
     func testAGestureNotYetDoneIsHinted() {
         app = .underTest(seeded: true, hints: true)
         app.launch()
-        app.surface.awaiting("the canvas")
 
-        app.find(A11y.Canvas.lessonHint).awaiting("the hint")
-        XCTAssertTrue(app.buttons[A11y.Canvas.lessonHintDismiss].exists, "a hint with no way off")
+        canvas.awaiting()
+            .check {
+                $0.lessonHint.awaiting("the hint")
+                XCTAssertTrue(
+                    $0.app.buttons[A11y.Canvas.lessonHintDismiss].exists, "a hint with no way off")
+            }
     }
 }
