@@ -1,5 +1,4 @@
 import LaunchArguments
-import OSLog
 import PurchaseKit
 
 /// The Pro in-app purchase.
@@ -17,10 +16,6 @@ enum ProProduct {
         #endif
     }
 
-    static let store = OneTimeProduct(id: id, isStoreEnabled: isOfferedToApp, logger: .pro)
-}
-
-extension Logger {
-    fileprivate static let pro = Logger(
-        subsystem: "com.thebinarykitchen.Stickies", category: "pro")
+    static let store = OneTimeProduct(
+        id: id, isStoreEnabled: isOfferedToApp, subsystem: "com.thebinarykitchen.Stickies")
 }
