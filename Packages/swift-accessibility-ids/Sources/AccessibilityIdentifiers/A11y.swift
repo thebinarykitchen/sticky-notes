@@ -10,6 +10,13 @@ import AppUIIdentifiers
 /// Identify elements whose label varies or is app copy. Standard chrome with a fixed label is
 /// found by label.
 public enum A11y {
+    /// The line along the bottom when the store didn't open as usual: sync off, or running from
+    /// memory.
+    public enum DataNotice {
+        public static let inMemory = AppUIIdentifiers.DataNotice.inMemory
+        public static let onDevice = AppUIIdentifiers.DataNotice.onDevice
+        public static let dismissButton = AppUIIdentifiers.DataNotice.dismissButton
+    }
 
     /// The list of boards: the sidebar on iPad and Mac, the first screen back on iPhone.
     public enum Boards {

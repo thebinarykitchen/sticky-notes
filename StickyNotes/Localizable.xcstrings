@@ -426,6 +426,9 @@
     },
     "You've made notes ten times this month. You'll get ten more next month." : {
       "comment" : "Under the Pro sheet's title once this month's free Make Notes are used."
+    },
+    "notes" : {
+      "comment" : "Completes the notice when the store didn't open as usual: “Your saved notes couldn’t be opened.”, “Your notes are saved on this device.”"
     }
   },
   "version" : "1.0"

@@ -98,6 +98,10 @@
       ],
       "package-product-members": [
         {
+          "package": "swift-app-kit",
+          "product-name": "AppData",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "swift-accessibility-ids",
           "product-name": "AccessibilityIdentifiers",
           "build-phase": { "build-phase": "frameworks" },

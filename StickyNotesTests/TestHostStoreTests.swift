@@ -11,6 +11,9 @@ import Testing
 struct TestHostStoreTests {
     @Test("The app opens a store in memory that never syncs")
     func theTestsNeverOpenTheRealStore() {
-        #expect(TestHostStore.problems(StickyNotesApp.openStore()) == [])
+        let data = StickyNotesApp.openStore()
+        #expect(TestHostStore.problems(data.container) == [])
+        // In memory on purpose, so no notice that the person's data wasn't kept.
+        #expect(!data.location.needsNotice)
     }
 }

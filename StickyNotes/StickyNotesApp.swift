@@ -1,3 +1,4 @@
+import AppData
 import AppTour
 import LaunchArguments
 import NoteModel
@@ -13,6 +14,8 @@ import SwiftUI
 @main
 struct StickyNotesApp: App {
     private let container: ModelContainer
+    /// Where the store opened, for the notice when it isn't where the person's data is kept.
+    private let dataLocation: DataLocation
     @State private var store: NoteStore
     @State private var tourStage = TourStage()
     @State private var pro = Pro()
@@ -20,8 +23,10 @@ struct StickyNotesApp: App {
     private var tour = TourProgress.app
 
     init() {
-        let container = Self.openStore()
+        let data = Self.openStore()
+        let container = data.container
         self.container = container
+        dataLocation = data.location
         let store = NoteStore(context: container.mainContext)
         store.actionName = \.undoName
         store.firstBoard(
@@ -46,6 +51,7 @@ struct StickyNotesApp: App {
     var body: some Scene {
         WindowGroup {
             BoardsView()
+                .dataNotice(dataLocation, items: Self.dataName)
                 .transaction {
                     if Self.isMotionless {
                         $0.animation = nil
@@ -82,33 +88,37 @@ struct StickyNotesApp: App {
         }
     }
 
-    static func openStore() -> ModelContainer {
+    /// What the data notice calls the person's data.
+    private static let dataName = LocalizedStringResource(
+        "notes",
+        comment:
+            "Completes the notice when the store didn't open as usual: “Your saved notes couldn’t be opened.”, “Your notes are saved on this device.”"
+    )
+
+    static func openStore() -> OpenedData {
         // The unit tests are hosted in this process, and must not touch the reader's notes.
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
-            return memoryFallback()
+            return OpenedData(container: memoryFallback(), location: .inMemory(failure: nil))
         }
 
-        let container: ModelContainer
+        let data: OpenedData
         if LaunchFlag.ephemeralStore.isPresent() {
-            container = memoryFallback()
+            data = OpenedData(container: memoryFallback(), location: .inMemory(failure: nil))
         } else {
-            do {
-                container = try .onDisk(syncing: !LaunchFlag.noSync.isPresent())
-            } catch {
-                Logger.store.critical("On-disk store wouldn't open, running from memory: \(error)")
-                container = memoryFallback()
-            }
+            data = OpenedData.open(
+                syncing: !LaunchFlag.noSync.isPresent(), logger: .store,
+                onDisk: ModelContainer.onDisk(syncing:), inMemory: ModelContainer.inMemory)
         }
 
         #if DEBUG
             if LaunchFlag.seedListing.isPresent() {
-                SampleData.seedListingIfEmpty(in: container.mainContext)
+                SampleData.seedListingIfEmpty(in: data.container.mainContext)
             } else if LaunchFlag.seedStore.isPresent() {
-                SampleData.seedIfEmpty(in: container.mainContext)
+                SampleData.seedIfEmpty(in: data.container.mainContext)
             }
         #endif
 
-        return container
+        return data
     }
 
     /// Traps if even an in-memory container fails, which means the schema itself is invalid.
