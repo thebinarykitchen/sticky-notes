@@ -16,6 +16,8 @@ struct StickyNotesApp: App {
     private let container: ModelContainer
     /// Where the store opened, for the notice when it isn't where the person's data is kept.
     private let dataLocation: DataLocation
+    /// Whether iCloud has an account to sync to; asked only while the store syncs.
+    private let iCloud: ICloudAccount?
     @State private var store: NoteStore
     @State private var tourStage = TourStage()
     @State private var pro = Pro()
@@ -27,6 +29,9 @@ struct StickyNotesApp: App {
         let container = data.container
         self.container = container
         dataLocation = data.location
+        iCloud = ICloudAccount(
+            ifSynced: data.location, containerIdentifier: ICloudContainer.identifier,
+            logger: .store)
         let store = NoteStore(context: container.mainContext)
         store.actionName = \.undoName
         store.firstBoard(
@@ -53,7 +58,8 @@ struct StickyNotesApp: App {
         // which changes with every modifier added to the root, and the size is lost each time.
         WindowGroup(id: "main") {
             BoardsView()
-                .dataNotice(dataLocation, items: Self.dataName)
+                .dataNotice(dataLocation, items: Self.dataName, account: iCloud)
+                .watchesICloudAccount(iCloud)
                 .transaction {
                     if Self.isMotionless {
                         $0.animation = nil
