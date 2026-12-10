@@ -49,7 +49,9 @@ struct StickyNotesApp: App {
     }()
 
     var body: some Scene {
-        WindowGroup {
+        // A fixed id: without one the Mac saves the window's frame under the root view's type,
+        // which changes with every modifier added to the root, and the size is lost each time.
+        WindowGroup(id: "main") {
             BoardsView()
                 .dataNotice(dataLocation, items: Self.dataName)
                 .transaction {
