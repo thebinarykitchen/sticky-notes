@@ -73,5 +73,6 @@
         "The version, support link and privacy policy are at the bottom of the list of boards."
       ]
     }
-  }
+  },
+  "release": { "excludeTerritories": ["CHN"] }
 }
