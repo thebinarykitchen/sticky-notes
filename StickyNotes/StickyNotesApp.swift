@@ -25,6 +25,13 @@ struct StickyNotesApp: App {
     private var tour = TourProgress.app
 
     init() {
+        // Before the store opens: `launchpad cloudkit push-dev` launches the Mac app with
+        // `--initialize-cloudkit-schema`, waits for it to push the model and quit. Debug only,
+        // since a Release build signs for production, where this can't write.
+        #if DEBUG
+            CloudKitSchemaPush.runIfRequested(
+                models: CurrentSchema.models, containerIdentifier: ICloudContainer.identifier)
+        #endif
         let data = Self.openStore()
         let container = data.container
         self.container = container
