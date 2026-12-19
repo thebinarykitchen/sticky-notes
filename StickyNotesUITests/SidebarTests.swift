@@ -41,7 +41,7 @@ final class SidebarTests: AppTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         let canvas = launch(seeded: seeded)
         try XCTSkipUnless(
-            Boards(app: app).addButton.isHittable, "Nothing stands beside the canvas")
+            Boards(app: app).addButton.isPresentAndHittable, "Nothing stands beside the canvas")
         return canvas
     }
 }

@@ -216,7 +216,7 @@ struct Canvas: Screen {
     @discardableResult
     func showBoards() -> Boards {
         let boards = Boards(app: app)
-        if !boards.anchor.isHittable {
+        if !boards.anchor.isPresentAndHittable {
             app.navigationBars.buttons["Boards"].awaiting("the back button").tap()
         }
         return boards.awaiting()

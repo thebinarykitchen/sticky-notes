@@ -254,7 +254,8 @@ final class PreviewBoards: FunctionalPreviewCase {
             addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
         #endif
         launch()
-        try XCTSkipUnless(app.addBoardButton.isHittable, "Nothing stands beside the canvas")
+        try XCTSkipUnless(
+            app.addBoardButton.isPresentAndHittable, "Nothing stands beside the canvas")
         settle()
 
         PreviewShots(in: self, from: 136).capture("BesideTheCanvasInLandscape")

@@ -42,12 +42,12 @@ extension XCUIApplication {
         #if os(macOS)
             true
         #else
-            addBoardButton.isHittable
+            addBoardButton.isPresentAndHittable
         #endif
     }
 
     private func showBoardsBesideOrBehind() {
-        if !addBoardButton.isHittable {
+        if !addBoardButton.isPresentAndHittable {
             let back = [navigationBars.buttons["Boards"], buttons[Level.backButton]]
                 .first { $0.exists }
             if let back {
