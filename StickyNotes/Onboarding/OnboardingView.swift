@@ -199,6 +199,7 @@ struct OnboardingView: View {
         } label: {
             Text(page.advanceTitle)
                 .fontWeight(.semibold)
+                .primaryButtonLabel(isFilled: isLearned)
         }
         .controlSize(.large)
         .tint(.primary)

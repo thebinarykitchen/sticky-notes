@@ -76,6 +76,31 @@ final class TourTests: AppTestCase {
         }
     }
 
+    /// The way on in light and dark mode: filled on the welcome page, which has no gesture to do,
+    /// and not on a lesson's until its gesture is done.
+    func testTheWayOnCanBeReadInLightAndDark() {
+        let device = XCUIDevice.shared
+        let appearance = device.appearance
+        addTeardownBlock { @MainActor in device.appearance = appearance }
+
+        let tour = launchTheTour()
+        for mode in [XCUIDevice.Appearance.light, .dark] {
+            step("On the welcome page, in \(mode == .dark ? "dark" : "light") mode") {
+                device.appearance = mode
+                settle(1)
+                tour.expectReadableAdvance()
+            }
+        }
+        let lesson = A11y.Tour.lessonPages[0]
+        step("On a lesson, still in dark mode, before and after its gesture") {
+            tour.advance(to: lesson)
+                .expectReadableAdvance()
+            practise(lesson, on: tour)
+            settle(1)
+            tour.expectReadableAdvance()
+        }
+    }
+
     /// Skipped, the tour stays away after a relaunch. Show Me How, on the empty board, passes
     /// the accessibility audit and puts the tour back up, as the list of boards does.
     func testSkippedTheTourStaysAwayUntilShowMeHowOrTheListOfBoards() throws {

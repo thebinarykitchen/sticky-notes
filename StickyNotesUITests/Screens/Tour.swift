@@ -38,6 +38,17 @@ struct Tour<Presenter: Screen>: Screen {
         return self
     }
 
+    /// Fails unless the way on can be read on its button. The accessibility audit can't tell: it
+    /// takes a label in its button's own color for no label, and passes it.
+    @discardableResult
+    func expectReadableAdvance(file: StaticString = #filePath, line: UInt = #line) -> Self {
+        let button = advanceButton.awaiting("the way on", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(
+            button.labelContrast, 4.5, "\(button.label) can't be read on its button",
+            file: file, line: line)
+        return self
+    }
+
     /// Presses on to the page `page`, the way on never shut: not everyone can do every gesture,
     /// and the pages don't ask for one.
     @discardableResult
@@ -111,5 +122,29 @@ extension Tour where Presenter == Canvas {
     /// The tour a first launch puts up over the board.
     init(app: XCUIApplication) {
         self.init(app: app, presenter: Canvas(app: app))
+    }
+}
+
+@MainActor
+extension XCUIElement {
+    /// The contrast between the lightest and darkest pixels in the middle of a button, where only
+    /// its label and its fill show: from 1, when they're one color, to 21.
+    fileprivate var labelContrast: Double {
+        let button = screenshot().image.cgImage!
+        let middle = CGRect(x: 0, y: 0, width: button.width, height: button.height)
+            .insetBy(dx: CGFloat(button.width) / 4, dy: CGFloat(button.height) / 4)
+        let image = button.cropping(to: middle.integral)!
+        var luminance = [UInt8](repeating: 0, count: image.width * image.height)
+        luminance.withUnsafeMutableBytes { bytes in
+            CGContext(
+                data: bytes.baseAddress, width: image.width, height: image.height,
+                bitsPerComponent: 8, bytesPerRow: image.width,
+                space: CGColorSpace(name: CGColorSpace.linearGray)!,
+                bitmapInfo: CGImageAlphaInfo.none.rawValue
+            )!.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+        let lightest = Double(luminance.max()!) / 255
+        let darkest = Double(luminance.min()!) / 255
+        return (lightest + 0.05) / (darkest + 0.05)
     }
 }
